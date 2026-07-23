@@ -1,132 +1,279 @@
 ---
 name: patent-drafting
-description: "中国发明专利端到端起草技能——从论文/代码/交底材料出发，提取创新点，去中国专利局(CNIPA)查新核验新颖性，学习领域写法，做客体适格性(技术方案三要素)自审，并按需撰写技术交底书或说明书。按用户意图分发阶段(查新/学习写法/写交底书/写说明书/全流程/快速修订)，只跑所需环节。Use when drafting or revising a Chinese invention patent: prior-art search, novelty/inventiveness, subject-matter eligibility self-review, or writing the 技术交底书 (disclosure) or 说明书 (specification)."
+description: >-
+  中国发明专利端到端起草技能。接收论文、代码、技术交底书、仿真报告、实验记录、Word/PDF/PPT、图片或混合材料；先把 Word 转成 PDF，逐页联合审阅文字、公式、表格、图片与版式，再以 CNIPA 及相关专利为先验开展查新、材料完整性审查、发明人访谈、创新性对齐、说明书/权利要求书/摘要/附图起草与自检。适用于代写、材料挖掘、申请文件起草和现有草稿修订。
 ---
 
-# 中国发明专利起草（patent-drafting）
+# Patent Drafting
 
-统一编排「查新调研 → 领域写法学习 → 创新性/新颖性补全 → 客体适格性自审 → 撰写交底书或说明书」。本技能并入三份来源：说明书写作规范（原 patent-spec-writing）、交底书写作与查新工具（patent-disclosure-skill）、客体适格性自审（patent-review-skill）。**工具/知识/prompt 已物理并入本技能自带（`tools/`、`references/`），全用技能相对路径、零私有路径**；可执行工具统一在专用 conda 环境中运行（见下「环境」节）。
+## 核心原则
 
-参考文件（在对应阶段按需通读，不必一次性全读，以省 token）：
-- 写说明书 → `references/spec-writing.md`（1–14 节完整规范）
-- 写交底书 → `references/disclosure-writing.md`
-- 查新与客体自审 → `references/prior-art-and-eligibility.md`
-- 画说明书附图 → `references/figure-drafting.md`（选图决策表/画法粒度/线型/子图/合规A4/逐图联动/两层验收）
+1. **证据先行**：材料事实、专利公开文本、法律判断、推断和未知项必须分开；不得补造实验、参数、因果关系或实施细节。
+2. **PDF 优先、逐页视觉审阅**：推荐用户提供 PDF。收到 `.doc/.docx/.ppt/.pptx` 时，先无损导出 PDF，再渲染每一页并审阅文字、公式、表格、图片、图注、页眉页脚与空间关系；文本抽取只作检索辅助。
+3. **先查新、后提技术问题**：除获取材料路径、申请类型、目标交付物等必要物流信息外，在提出实质性技术问题前，必须先检索 CNIPA 和相关专利，形成问题背景。
+4. **双重对齐后再写**：先与用户对齐拟保护创新点及创造性逻辑，再对齐申请文件结构、实施例、附图和交付范围；未通过两个门禁，不得直接生成完整说明书。
+5. **代写不等于猜写**：用户不了解材料时，技能应主动解释和归纳，并用可回答的选择题或证据指向帮助确认；无法确认的事实进入“待发明人确认清单”。
+6. **相关专利只用于说明书写法学习**：默认只学习用户提供的说明书正文和说明书附图。学习必须分别回答写作风格、写作内容、公开要求和写作逻辑，并把每条结论回指到页码/段落/图号；单篇只能形成观察，至少两个独立专利族呈现相同写作动作时才可称为领域写作规律。只迁移组织决策，不迁移他案术语、事实、参数、效果或句式。权利要求书、摘要等其他组成部分只有在用户明确要求且另行提供后才可学习。
+7. **公式链不是公式清单**：含公式、损失函数、更新式、约束或形式化规则时，必须重建符号状态、公式来源性质、上下游依赖、条件继承、八类隐含语义和技术语义，并由不同审阅者从原始材料独立逆向重建；逐式抄写、仅检查排版或复述主审摘要不能声称“已理解公式关系”。
+8. **法律证据链与写法学习链分离**：搜索命中、HTTP 200、`.pdf` 后缀、OCR 文本和可解析 PDF 都不能单独证明官方全文。只有原始公布文件身份、组成部分、逐页视觉记录、哈希和精确引用形成证据闭环后，才可在法律证据链标记 `FULLTEXT_VERIFIED`。用户合法下载并提供的说明书正文和说明书附图，在材料审阅与专门学习门禁通过后可标记 `USER_SUPPLIED_LEARNING_ONLY`，仅用于说明书写法学习；不得自动承担现有技术、公开日、法律状态或官方来源证明。
+9. **进化必须受控**：跨案件经验只保存为脱敏、可验证、可降级和可回滚的外部规则，不自动修改 `SKILL.md`、脚本或模型参数。少量样本只能形成关系假设，必须显式记录结构原型、逐样本映射、全样本不变量、本案可变槽位、竞争假设、留一推导和反例证伪；只有跨独立案件/专利族证据、留出测试、对抗测试和人工批准全部通过后才能启用。公式敏感、法律敏感或高风险经验只作审计提醒。
+10. **统一案件状态、全局失效传播**：每个案件以 `case_state.json` 作为唯一工作流事实源；材料、账本、法律快照、模板配置和草稿均按 SHA-256、语义校验和时效规则登记。上游内容或哈希变化、法律快照过期、校验器失败时，全部依赖项自动变为 `STALE` 或 `FAIL`。结构化硬门禁不得用手工批准、改 JSON 或跳阶段绕过。
 
-## 环境（运行任何工具前必读）
+各阶段的假完成信号、证据要求和失败回退见 [workflow-quality-gates.md](references/workflow-quality-gates.md)；说明书抽象骨架见 [specification-architecture.md](references/specification-architecture.md)；受控跨案学习见 [learning-evolution.md](references/learning-evolution.md)。
 
-本技能所有可执行工具都在**专用 conda 环境 `patent-drafting`（Python 3.11）**中运行，不污染 base/其他环境。
+## 输出状态
 
-> **路径约定（宿主无关）**：下文 `$SKILL_DIR` 指本技能安装根目录——Claude Code 默认 `~/.claude/skills/patent-drafting`、Codex 默认 `~/.codex/skills/patent-drafting`，装到别处则指向该处。所有命令一律以 `$SKILL_DIR` 为根；执行时把它展开成实际安装路径即可。
+每轮明确当前状态：
 
-需要跑工具（查新、读 docx/pptx、类案匹配、交底书出图/出 Word）时按三步：
+- `PRE_FLIGHT`：只收集路径、文件与交付目标；
+- `MATERIAL_REVIEW`：转换、逐页审阅、材料技术图谱；
+- `PRIOR_ART`：CNIPA/相关专利检索与全文阅读；
+- `INTERVIEW`：基于检索结果补齐关键事实；
+- `NOVELTY_ALIGNMENT`：创新性与创造性对齐；
+- `DRAFT_ALIGNMENT`：起草范围和结构对齐；
+- `DRAFTING`：申请文件起草；
+- `AUDIT`：一致性、充分公开和形式自检。
 
-1. **自动检测环境是否存在**：
-   ```bash
-   conda env list | grep -q patent-drafting && echo READY || echo MISSING
-   ```
-2. **`MISSING` → 一键搭建（幂等，约数分钟，含 chromium/nodejs/mermaid 下载）**；`READY` → 直接用：
-   ```bash
-   bash "$SKILL_DIR/tools/setup_env.sh"
-   ```
-3. **每次调用工具一律走该环境且加 `--no-capture-output`**（否则 conda 在 Windows 下用 GBK 重编码子进程输出会崩 `UnicodeEncodeError`）：
-   ```bash
-   conda run --no-capture-output -n patent-drafting python "$SKILL_DIR/tools/<工具>.py" <参数>
-   ```
+任何阶段都可回退；新证据推翻旧结论时必须回退。
 
-要点：
-- 环境已装：playwright(+chromium)、mammoth、python-pptx、python-docx、matplotlib、nodejs、mermaid-cli。
-- mermaid 渲染依赖机器本地 `tools/puppeteer-config.json`（setup 生成、指向本机 chromium、已 `.gitignore`）；缺失则重跑 setup，或 `mermaid_render.py` 自动降级（保留 mermaid 围栏、仍出 .md/.docx）。
-- cnipa 首次若报缺浏览器：`conda run --no-capture-output -n patent-drafting python -m playwright install chromium`。
-- **conda run 两个坑**：①不要用 `conda run ... python -c "<多行脚本>"`（conda 不支持 argv 含换行，会崩）——调用一律走工具 `.py` 文件；②必须带 `--no-capture-output`（capture 模式既会 GBK 重编码崩溃、又不透传 stdin 使 heredoc 静默失效）。
-- 纯检索/纯写作不跑脚本时无需该环境；快速修订可跳过。
+## 阶段 0：最小预检
 
-## §0 意图分发（入口，先读 prompt 再决定跑哪些阶段）
+若尚无材料，仅询问完成下一步所必需的信息：
 
-不要无脑全跑。按用户 prompt 匹配，只执行所需阶段；阶段可叠加。
+- 材料所在路径或上传文件；
+- 目标是挖掘、交底书、发明专利申请文件还是草稿修订；
+- 是否有截止日期、现有申请号或必须保留的术语。
 
-| 用户意图（prompt 关键词） | 执行阶段 |
-|---|---|
-| 查新 / 检索 / 现有技术 / 新颖性 / prior art | §1 → §2 →（§4 汇总差异） |
-| 学领域写法 / 看范例 / 这类专利怎么写 | §1 → §2 → §3 |
-| 写交底书 / 交底 / disclosure | （按需 §1–§4.5）→ §5·交底书 |
-| 写说明书 / spec / 改说明书 | （按需 §1–§4.5）→ §5·说明书 |
-| 全流程 / 从头做 / 完整起草 | §1 → §2 → §3 → §4 → §4.5 → §5 |
-| 快速修订 / 小改 / 套返修意见 | 直接 §5（跳过 §1–§4.5） |
-| 客体审查 / 适格性 / 能不能授权 / 是不是技术方案 | §4.5 |
+此阶段不得先问“创新点是什么”“与现有技术有何区别”等实质性问题。拿到可识别的专利主题后先完成阶段 1—3。
 
-意图含糊且涉及"写"时，先确认两点：写**交底书还是说明书**、**是否需要先查新/学习**；其余低风险默认按上表推断并说明。
+拿到案件目录后立即初始化统一状态：
 
-## §1 关键词与技术方向提取
+```powershell
+python tools/patent_case.py init --case-dir <案件目录> --case-id <案件ID> --mode full --owner <负责人ID>
+python tools/patent_case.py status --case-dir <案件目录>
+python tools/patent_case.py next --case-dir <案件目录>
+```
 
-- 有论文：取标题、摘要、keyword、创新点、主要公式名。
-- 无论文：从代码、发明人交底、已有材料提取（Office 材料先用 `docx_to_md.py`/`pptx_to_md.py` 转 md 再读，命令见 §6）。
-- 产出 **3–6 个技术方向**，每方向归纳 **2–8 个语义检索词块**（沿用 `references/prior-art-and-eligibility.md` 的词块法）。
+仅做说明书样本学习时使用 `--mode learning-only`。所有工件须先用 `patent_case.py attach` 导入，再用 `verify --artifact <名称>` 或 `verify --all` 执行对应语义门禁；不得直接编辑 `case_state.json`。每次 `status`、`next`、`verify` 和 `package` 都会重新计算依赖、哈希、时效与失效传播。
 
-## §2 CNIPA 查新
+## 阶段 1：材料接入与逐页审阅
 
-详细规则与命令见 `references/prior-art-and-eligibility.md` §A。要点：
-- `cnipa_epub_search.py` 优先；一次一词块、多轮调用、按 `pub_number` 合并、`abstract` 必用。
-- **每方向≥5 篇**。
-- 环境缺失/失败 → WebSearch/WebFetch 兜底，并**标注来源可靠性**。
-- 主线只保留紧凑命中表（pub_number / 标题 / 摘要），不堆长 HTML。
+执行 [material-intake-and-review.md](references/material-intake-and-review.md)。默认运行：
 
-## §3 领域写法学习 + 差异化（subagent）
+```powershell
+python tools/material_intake.py <材料路径...> --output-dir <独立输出目录>
+```
 
-- **每技术方向派 1 个 subagent**（不是每篇 1 个），令其深读该方向 ≥5 篇全文。
-- subagent 返回**已消化的详实报告**，含：①与本案的差异点（支撑新颖性/创造性）②该领域说明书/权利要求的写法要素与典型句式 ③可借鉴结构与可引用证据。
-- 主线只收报告、不收原文 → 控 token；subagent 并行但限流（≤可用并发）。
-- 只有用户要"学写法/全流程"时才跑本阶段。
+硬性要求：
 
-## §4 创新性 / 新颖性补全
+1. 建立材料清单，为每个来源分配由规范化路径与源文件内容哈希共同确定的 `source_id`，记录源文件、转换件、页面索引和各渲染项的 SHA-256，以及转换器和渲染参数；保留原文件不修改。路径或内容变化时视为新证据来源。
+2. PDF：抽取文本，同时把**每一页**渲染为 PNG；逐页查看，不能只看接触表或文本。
+3. Word/PowerPoint：先导出 PDF，再按 PDF 流程处理。Windows 优先调用已安装的 Word/PowerPoint COM；否则尝试 LibreOffice。宏文件只有在能确认强制禁用宏时才可打开，不能安全转换时必须失败。转换失败时要求用户另存为 PDF，并明确“视觉审阅未完成”。
+4. 旧 `.doc` 也必须先转换；不得用文本解析代替版式与图形审阅。
+5. 独立图片：将原图或多帧图像逐项规范化为 PNG，纳入与 PDF 页面相同的显式审阅账本；不得用元数据替代视觉查看。
+6. 扫描件或低文本页：标记 OCR 需求，但仍需视觉审阅；OCR 结果不得覆盖原始页面证据。
+7. 对每个视觉项记录：章节/区域、关键事实、公式/变量、表格、图、图注、页内关系、可读性问题和待确认项；实际查看后才可通过 `tools/material_review.py` 写入 `REVIEWED` 或 `REVIEWED_WITH_ISSUES`。每个已审阅视觉项和非视觉来源还必须把 `formula_presence` 明确标为 `NONE`、`PRESENT` 或 `UNCERTAIN`；`PRESENT` 必须逐式填写带 `source_id` 和页码/文件位置的 `formula_refs`，不得以“有若干公式”代替枚举。
+8. 混合材料冲突时，列出冲突及来源；不得静默选择一个版本。
+9. 对没有视觉页索引的文本、代码、表格和日志，必须实际读取其内容，并通过审阅账本的 `source_reviews` 记录入口/范围、关键事实、异常与未决项；文件名、元数据或存在性检查不能替代内容审阅。
+10. 只有在所有来源均成功接入、所有视觉项和所有要求内容审阅的非视觉来源均有具体审阅笔记、公式存在性逐项判断完整，且 `material_review.py check` 通过时，才可声称材料审阅完成；任一来源失败或任一必需审阅项未完成都必须使整批门禁失败。
+11. 材料含公式或形式化规则时，额外执行 [formula-chain-review.md](references/formula-chain-review.md)，生成 schema 2 的 `formula_chain_ledger.json`，写入当前 `material_manifest.json` 的 SHA-256，并运行 `python tools/formula_chain_check.py formula_chain_ledger.json --manifest <material_manifest.json>`。校验器必须确认账本逐式覆盖清单中的全部 `formula_refs`，且不得引用清单未枚举的公式位置；符号、公式来源性质、八类语义剖面、依赖边和 issue 的证据均须绑定当前材料并与所属公式或边局部相连。语义必须由类型相容的 `PASS` 测试覆盖，派生式、代码反推式以及目标、更新、归一化和经验关系还须通过各自专门检查；每条反馈边必须能由其目标经剩余正向依赖回到其源。任何 `UNCERTAIN`、遗漏、材料哈希变化、语义 `UNKNOWN/CONFLICT`、审阅者假设、独立逆向重建不一致或关键关系未关闭都阻止公式敏感内容起草。`material_review.py` 的普通页面笔记只证明审阅覆盖，不证明公式链已经理解。
 
-汇总各方向报告，落到对应文本：
-- 交底书 → 「现有技术对比 / 区别论述」（disclosure 1.1）。
-- 说明书 → 「背景技术分类+缺陷」「穿透式审查」「有益效果」。
-- 诚实边界：据实引证、不夸大、不把已知现象写成首创。
+完成后输出：材料清单、逐页审阅覆盖率、技术图谱、证据索引、初始未知项；含公式时还须输出通过结构校验的公式链账本及未关闭问题。
 
-## §4.5 客体适格性自审（写前/定稿前的穿透式自审）
+## 阶段 2：初始技术图谱
 
-详见 `references/prior-art-and-eligibility.md` §B。与 §2 互补：查新保新颖性，本节保**适格性/创造性论证**。核验项：
-- 第一性原理：专利法第二条第二款三要素（技术问题 / 技术手段 / 技术效果）。
-- 删除测试（与说明书规范 §13.2 统一）+ 闭环断层检测。
-- 数据含义 L1–L5 + 领域关联度 G0–G4 锚定（AI/算法类判抽象算法等不授权客体风险；层级定义读 review 知识库，勿臆造）。
-- 类案对照：`case_matcher.py` 比对授权/不授权案例。
-- 产出内部自审结论，把问题回改进稿；自审不写入正文。
+在查新前，将材料压缩为可检索而不失真的技术图谱：
 
-## §5 撰写（按意图二选一或都写）
+- 技术问题、应用场景和可验证的技术效果；
+- 系统/方法的输入、处理、输出及其因果链；
+- 必要部件、步骤、参数、公式、数据流、控制流；
+- 公式节点的输入、输出、关系类型、适用条件、上游/下游边及其承载的中间技术量；
+- 实施例、仿真/实验条件、对照、指标和结果；
+- 材料明确支持的事实、合理推断、未知项；
+- 3—8 组检索方向，每组含中文关键词、同义词、上位概念、结构/功能组合和分类号候选。
 
-- **说明书**：通读 `references/spec-writing.md`，按 1–14 节规范写/改（硬规则不挂名词小标题、三级纯文字、公式唯一名称禁式号、网络三段式、迭代终止步骤、整体技术构思段、有益效果方案+效果、具体实施方式重走+阶段小结+图走查、返修联动矩阵、附图（§11：AI/网络类方法流程图与网络结构图各出一张，可用 mermaid_render 生成）、18 项自检）。
-- **交底书**：通读 `references/disclosure-writing.md`，并按其指引使用自带的 `references/disclosure-prompts/disclosure_builder.md` + `template_reference.md`；产出 .md + .docx，自检不入正文。
+不得把目标、优点或结果直接改写成技术手段。
 
-## §6 工具清单（均自带；统一在 conda 环境 patent-drafting 中运行，见顶部「环境」节）
+## 阶段 3：提问前查新与范例学习
 
-依赖由 `tools/setup_env.sh` 一次装好；调用一律 `conda run --no-capture-output -n patent-drafting python tools/<工具>.py`。一键环境搭建/修复：`tools/setup_env.sh`。
-- 查新：`tools/cnipa_epub_search.py`（+ 自带兄弟模块 cnipa_epub_parse/crawler；需 `pip install -r tools/requirements-cnipa.txt` 且 `python -m playwright install chromium`）。
-- 读料：`tools/docx_to_md.py` / `tools/pptx_to_md.py`（需 `tools/requirements.txt`，含 mammoth/python-pptx）。
-- 交底书产出：`tools/mermaid_render.py`（mermaid→PNG）、`tools/md_to_docx.py`（→Word）、`tools/math_render.py`（公式→PNG）。
-- 说明书附图（A4 合规闭环，规范见 `references/figure-drafting.md`）：`tools/patent_figures.py`（配置 JSON + .mmd → 严格渲染 → A4 DOCX：页脚页码/居中/分页/仅图N/中性元数据）、`tools/patent_figures_check.py`（静态验收+图文引用核对，不改文件）；`mermaid_render.py --patent` 为附图严格渲染模式（白底黑线/无阴影/禁透明/失败或残留即非零/隐含 --no-docx）。
-- 客体自审：`tools/case_matcher.py`，知识库 `references/knowledge/*.md`。
-- 任一工具环境缺失 → 走兜底（WebSearch/WebFetch 或人工分析）并标注。
+执行 [prior-art-and-eligibility.md](references/prior-art-and-eligibility.md)、[cnipa-compliant-acquisition.md](references/cnipa-compliant-acquisition.md) 以及 [fulltext-and-writing-learning.md](references/fulltext-and-writing-learning.md)。默认采用用户介导的逐篇学习流程：技能检索中国专利并给出候选清单、选择理由、来源页和应下载的组成部分；用户从其有权访问的页面合法下载并汇总提供；技能再逐页学习说明书正文和说明书附图。CNIPA 自动/半自动获取工具保留为可选能力，不是默认入口，也不得绕过登录、验证码、访问控制或站点条款。
 
-## §7 省 token 铁律
+最低要求：
 
-- 每方向 1 个 subagent（非每篇）；subagent 回消化报告而非原文。
-- cnipa 多调用结果自行合并；只跑意图所需阶段；限并行数。
-- 参考文件按阶段按需读，不一次性全读；快速修订跳过 §1–§4.5。
+1. 围绕每个候选独立权利要求概念建立初筛候选池，按同义词、IPC/CPC、申请人、引证链和相邻技术概念迭代检索；不得只看标题。先从本案材料提取可组合的领域画像（例如 `artificial-intelligence.deep-learning` 为主要领域、`communications.signal-processing` 为协同领域）、每个领域的实现路线及跨域耦合关系，再分别检索：真实包含该耦合关系的组合领域专利、各组成领域及其不同实现路线的专利、用于验证通用说明书组织逻辑的相邻领域样本。领域之间不做硬隔离，但不同检索层的证明用途必须分开：单领域样本可帮助理解局部实现与写法，不能单独证明本案的跨域接口、数据流或协同效果。每个已声明检索方向最终必须推荐至少 5 件经方向内专利族去重、相关度为 `HIGH` 或 `MEDIUM` 的中文 CN 公开专利；非 CN 文献、低相关文献和同族重复不得计数。原始命中数、完成元数据筛选数和最终推荐数须分别记录。5 件只是候选交接的最低完整度，不是覆盖充分、检索饱和或可以停止检索的证明。
+2. 对通常最接近的 3—5 个独立专利族文献做全文核验；这是阅读深度提示，不是停止条件。搜索命中先记为 `METADATA_ONLY`。为学习说明书写法，先给用户逐篇候选交接单，至少列出公开号、标题、相关理由、来源页、需下载的说明书正文和说明书附图；用户合法下载并提供后，按阶段 1 建立材料清单并逐页审阅。默认不要求用户提供权利要求书、摘要或其他组成部分；需要学习这些内容时，必须先取得用户明确授权并由用户另行提供。
+3. 当新增查询、分类号和前后向引证不再产生会改变“最接近现有技术”或区别特征判断的新文献时，才可结束；否则继续检索，或明确记录数据库、时间、访问和材料边界。
+4. 建立“技术特征—来源材料—相关专利—精确位置—差异—技术效果—证据强度”矩阵；同族文献合并，日期和法律状态只作可核验元数据，不直接替代专利性判断。
+5. 对每件用户提供的样本建立 `specification_learning_ledger.json`：每篇必须独立完成章节功能和信息展开顺序、技术问题—技术手段—技术效果链、输入—处理—输出链、图号—正文—技术作用、披露粒度、样本缺陷与不确定项、不看结论的逆向重建及三类反事实检查；不得用另一篇样本的深度分析替代本篇。每个样本还可记录 `domain_profile`，其中分别登记领域、该领域在方案中的角色、具体实现路线，以及由同一样本证据支撑的跨域耦合边；不得只凭分类号或题名推定耦合。每条风格、内容、要求、逻辑结论必须绑定当前材料页码/段落/图号。运行 `python tools/specification_learning_check.py specification_learning_ledger.json`；未输出 `PASS` 时，不得声称已学懂样本，也不得让样本影响起草。账本通过 `material_manifest` 字段绑定清单路径和 SHA-256，不另传 `--manifest`。
+6. 把检索结果同时用于：查新、材料合理性检查、缺口发现和后续访谈设计。
+7. 保存检索日志，记录检索日、数据库、查询式、分类号、筛选理由、公开号、申请日/优先权日、公开日、申请人、同族关系及相关段落或权利要求；区分申请日前后文献。另保存 `work/prior_art_candidates.json` 并运行 `python tools/prior_art_candidate_check.py work/prior_art_candidates.json`；未输出 `PASS` 时，不得把候选清单标为交接完成，也不得进入依赖该清单的全文证据链。某方向真实检索后仍不足 5 件时，至少依次扩展同义词/上位概念、IPC/CPC、引证/申请人/相邻技术路线并记录结果；仍不足则标记 `INSUFFICIENT_CANDIDATES`，客观说明边界并保持门禁失败，禁止以同族、低相关或不匹配文献凑数。跨方向复用仅在文献确实分别相关且逐方向说明复用理由时允许；全局汇总仍须去重。
+8. 法律证据链另建 `prior_art_evidence_ledger.json`，记录原始文件 URL、时间、SHA-256、字节、页数、身份、各组成部分状态与缺失理由、逐页视觉审阅和精确引用，并运行 `python tools/prior_art_evidence_check.py prior_art_evidence_ledger.json`。该门禁决定文献能否作为最终最近现有技术或官方全文证据；`USER_SUPPLIED_LEARNING_ONLY` 不能替代它。端到端专利起草未通过该门禁时不得进入阶段 4；若用户当前任务仅为说明书写法学习，可在明确“不作法律证据/查新结论”的边界后独立完成学习链。
+9. 如用户明确要求尝试 CNIPA 获取，可逐篇运行 `tools/cnipa_publication_download.py`，由用户本人处理登录、验证码和最终下载动作；出现安全防护、限流或持续空白结果页时立即停止并生成 `MANUAL_DOWNLOAD_REQUIRED`。对已知合法直链可使用 `tools/patent_fulltext_fetch.py`。任何获取成功状态都不自动等于 `FULLTEXT_VERIFIED` 或学习门禁通过。
+10. 如启用跨案学习，先用 `learning_evolution.py draft-observations` 从已通过的学习账本生成**非就绪草案**，再由人工回到原页完成语义归因和脱敏。候选必须显式选择 `SAME_ROUTE`、`SAME_DOMAIN`、`COMPOSITE_DOMAIN` 或 `CROSS_DOMAIN_GENERAL` 等迁移范围：同路线规则要求来源路线一致；单领域通用规则要求同一领域至少出现两种实现路线；组合领域规则要求每个支持样本都同时包含目标领域并有证据闭合的耦合图；跨领域通用规则只能迁移风格、公开要求或写作逻辑，不能迁移技术内容。新候选必须使用 schema 2；2—5 个支持样本标为 `FEW_SHOT_HYPOTHESIS`，逐篇完成关系图节点/边映射、全样本不变量、本案槽位、至少两个竞争假设、逐样本留一推导，以及词汇诱饵拒绝、关系调换拒绝、必要槽位缺失保持待定三类证伪。观察、候选、留出/对抗评估、晋级、降级与回滚必须执行 [learning-evolution.md](references/learning-evolution.md)；该流程独立于当前案件，不得为了积累规则降低本案门禁。
+11. 端到端起草还须建立当次法律基线：先校验 `legal/cn-invention-legal-baseline.json`，再用 `legal_baseline.py snapshot` 顺序访问其中列明的 CNIPA 官方页面并保存最小化状态快照，最后由具备相应职责的人在核对“当前适用版本、施行日期和案件相关规则”后显式执行 `confirm --confirm-current-law`。快照只证明当时页面可达、标识与清单一致，不等于法律解释正确，也不替代专利代理师判断；超过清单有效期、来源指纹变化或确认缺失时，法律门禁失败并使下游草稿失效。用户提供的学习样本不得替代法律基线。
 
-## §8 开源卫生（自包含 + 已脱敏）
+若 CNIPA 页面不可达，记录失败证据并使用镜像/其他官方或国际数据库继续；不得伪称已完成 CNIPA 核验。
 
-- 本技能**自包含**：查新/读料/类案/交底书产出工具、客体自审知识库、交底书全套 prompt 均已并入 `tools/` 与 `references/`，不依赖外部插件路径。
-- **全部路径已脱敏**：正文与参考文件只用技能相对路径（`tools/`、`references/`）；运行命令以宿主无关的 `$SKILL_DIR`（见「环境」节定义）为根，不含用户名等私有信息。
-- 正文与参考均通用化：不含个人案件信息、实验数据。
-- 迁移/开源：整目录可直接搬移（Claude Code、Codex 等宿主通用）；装到任何位置只需让 `$SKILL_DIR` 指向实际安装目录，命令本身无需改。
+## 阶段 4：独立材料审查 Agent
 
-## §9 自检（交付前）
+完成初步查新后，优先按 [agents/material-reviewer.md](agents/material-reviewer.md) 启动一个与主起草上下文隔离的独立审查角色。输入必须包含原始材料、已通过的材料/公式账本、原始公布 PDF 及 `prior_art_evidence_ledger.json` 的 `PASS` 结果；搜索摘要、主审总结或摘录不能替代。若宿主明确不支持独立 Agent，才可退化为单独的对抗性审查轮次，并在报告中披露“非独立审查”限制。该角色/轮次不负责润色或代写，只做对抗性检查：
 
-1. 是否按 §0 仅跑了用户意图所需阶段；
-2. 查新每方向是否 ≥5 篇、命中是否经 abstract 核验、来源是否标注可靠性；
-3. subagent 报告是否落到创新性/新颖性文本，差异点是否据实；
-4. 客体自审三要素/删除测试/类案对照是否通过，问题是否回改；
-5. 说明书或交底书是否各按其规范自检（spec 18 项 / 交底书 self_check 不入正文）；
-6. 是否触及开源卫生红线（私有案情、私有数据）。
+- 材料是否自洽、完整、合理、可复现；
+- 技术问题—手段—效果是否闭环；
+- 公式是否完成来源抄录、符号状态、量纲/张量形状、适用域、推导/近似关系、上下游依赖、条件传播和技术语义审查，并能通过反例压力测试；
+- 仿真/实验设置、基线、指标、统计可信度和因果归因是否足以支撑主张；
+- 与最近专利相比，哪些必要特征缺失或仅为假设；
+- 哪些缺口影响充分公开、权利要求支持、创新性或客体适格性。
+
+主起草角色必须逐项接收或反驳审查结论，并保留理由。没有独立审查报告，不进入阶段 5。
+
+## 阶段 5：检索知情的发明人访谈
+
+问题必须引用材料证据或相关专利背景，并按风险排序。每轮通常只问 1—3 个高价值问题。
+
+### 用户熟悉技术时
+
+优先确认会改变独立权利要求边界的事项：必要特征、替代实现、参数范围、关键因果关系、最小可实施方案、最佳实施例、失败边界。
+
+### 代写/用户不熟悉技术时
+
+1. 先用通俗中文解释“材料显示了什么、专利常见写法是什么、当前缺什么”。
+2. 提供基于证据的候选解释，并标注 `推断`；让用户选择、转交发明人或提供补充材料。
+3. 不要求用户自行发明术语或判断专利法问题。
+4. 无法确认的项进入 `待发明人确认清单`，注明若不确认将影响哪些权利要求或实施例。
+
+优先级：会改变保护主题/必要技术特征 > 会影响充分公开 > 会影响从属项和实施例 > 纯措辞偏好。
+
+## 阶段 6：创新性与创造性对齐门禁
+
+向用户提交一页式对齐卡，至少包括：
+
+- 拟保护主题与独立权利要求骨架；
+- 最接近现有技术及选择理由；
+- 区别技术特征，逐项链接到材料证据；
+- 区别特征实际解决的技术问题；
+- 可被材料支持的技术效果；
+- 是否存在技术启示、组合动机和可预期性风险；
+- 备选保护层级、绕开路径和待确认项；
+- 客体适格性初判，尤其是算法/AI/商业规则相关方案。
+
+用户明确确认拟保护方向后才能继续。若用户选择高风险方向，记录风险和备选方案。
+
+## 阶段 7：起草内容与工作流对齐门禁
+
+在完整说明书前确认：
+
+- 交付物：说明书、权利要求书、摘要、说明书附图、摘要附图指定（从说明书附图中选取，不单列 `100005` 文件）、技术交底书；
+- 权利要求类型：方法、装置/系统、设备、存储介质、程序产品及其依赖关系；
+- 实施例数量、仿真/实验是否可公开、需要脱敏的名称和参数；
+- 附图清单、图号、页内标记、黑白/灰度可辨性；
+- 术语、符号、单位、变量和命名基线；
+- 明确排除内容、仍待确认项和本轮接受的风险；
+- 输出格式和现行电子提交格式边界。
+- 呈现配置：默认使用 `cnipa-default`；需要适配代理机构或委托方版式时，从 `profiles/` 选择或新建继承配置，用 `template_profile.py resolve` 生成带哈希的解析配置并纳入案件状态。配置只能控制版式、标题样式、页边距、字体和交付命名等呈现属性；锁定的 CNIPA 结构、安全边界、事实/公式/法律门禁不得被覆盖。
+
+格式要求见 [application-package-and-format.md](references/application-package-and-format.md)。用户确认后才进入 `DRAFTING`。
+
+## 阶段 8：起草
+
+### 8.1 权利要求优先
+
+先写独立权利要求骨架并做支持性审查，再展开从属项和说明书。避免把实施例的非必要限定过早写入独立项。
+
+### 8.2 说明书
+
+按 [specification-architecture.md](references/specification-architecture.md) 的抽象骨架和 [spec-writing.md](references/spec-writing.md) 的具体规则起草：技术领域、背景技术、发明内容、附图说明、具体实施方式以及必要的替代方案/保护范围说明。先按“技术问题模型—无公式或低符号总述—步骤机制—形式化细节—实施例实例化”五层公开，再按领域适配器调整披露重点；同时闭合问题—手段—效果、输入—处理—输出、权利要求—说明书支持、正文—附图四条链。公式编号只在有助于定位时使用，任何引用都必须同时给出公式语义，不能用“式几”代替关系说明，也不能把“不编号”误写成普遍法律规则。每个权利要求特征都应在说明书中有直接、清楚、可实施的支持。通过学习门禁的单篇样本只可提供明确标注的候选组织动作；只有至少两个独立专利族、两个不同公开（公告）号和两个不同样本文档指纹在可比位置一致支持时，才可提升为 `FIELD_PATTERN`。无论证据强度如何，每个迁移句都必须由本案材料或发明人确认支持。若策略与本案技术依赖不符、引入他案事实、产生近似表达或机械套话，则弃用策略并回到本案技术链重写。
+
+在任何技术事实、参数、公式关系、结构关系、图文关系或技术效果进入草稿前，建立 `drafting_evidence_ledger.json` 并运行 `python tools/drafting_evidence_check.py drafting_evidence_ledger.json`。`MATERIAL_EXPLICIT` 必须逐项引用当前案件清单中的来源；`USER_CONFIRMED` 必须绑定可追溯的确认记录；`MISSING` 或 `CONFLICTING` 只能客观写入缺口清单并保持 `HOLD`、`OMIT` 或 `ASK_USER`，不得因参考专利、领域常识或进化规则中出现过就改为 `ADOPT`。学习样本只能支持 `WRITING_MOVE`，不能成为本案技术事实的证据。
+
+如存在受控进化状态，只读取 `ACTIVE` 规则并逐条做本案适用性判断；在案件审计中记录规则 ID、适用理由、本案证据和实际改动。规则文本不能直接成为说明书正文，也不能跳过材料、公式、法律或用户确认门禁。发现事实越权、公式误判、特色短语风险或纠正率回升时，立即停止应用并进入降级评估。
+
+生成 DOCX 时只使用已通过 `template_profile.py verify-resolved` 且已登记到案件状态的解析配置，例如 `python tools/md_to_docx.py -i draft.md -o draft.docx --render-profile evidence/template_profile_resolved.json`。配置变化会使 DOCX、PDF、视觉审阅和最终审计失效；重新生成后仍须逐页视觉检查。
+
+### 8.3 附图
+
+按 [figure-drafting.md](references/figure-drafting.md) 起草或整理。流程图、结构框图、时序/数据流、关键几何关系与必要的仿真结果图分别处理；图号、附图标记和正文引用三向一致。
+
+### 8.4 技术交底书
+
+执行 [disclosure-writing.md](references/disclosure-writing.md)，但仍须遵守材料接入、查新、双重对齐与证据规则。
+
+## 阶段 9：审计与交付
+
+至少完成以下审计：
+
+1. **来源审计**：每个关键技术特征、参数和效果可追溯到材料或已确认答复；重新运行 `drafting_evidence_check.py`，确认所有已采用技术单元仍绑定当前案件来源或可追溯的用户确认，材料哈希变化后旧账本不得继续放行。
+2. **支持/充分公开/架构审计**：权利要求有说明书支持；必要实施细节足以使本领域技术人员实现；运行 `python tools/specification_architecture_check.py` 确认抽象模板仍保留章节功能、五层公开、四条追踪链、领域适配器、少样本证伪和个案泄漏防线。
+3. **一致性审计**：术语、符号、公式、单位、步骤编号、图号、附图标记、输入输出一致。
+4. **公式链审计**：含公式时复核 schema 2 的 `formula_chain_ledger.json` 与最终稿同步，确认每个公式节点的来源性质、输入输出、依赖边、条件继承、状态/量纲/形状、边界、八类语义剖面和技术含义；由不同审阅者只从原始材料先行重建公式集合、边集合、反馈环和完整路径，再与主账本对照。除材料确实没有实现可对照时 `source_code_alignment` 可为 `NA` 外，其余逐式核验不得以 `NA` 跳过。每个节点均须由 `PASS` 的边界检查、量纲/形状检查，以及数值抽查/推导检查/反事实检查至少一种独立覆盖；每个 `VERIFIED` 语义维度也须由类型相容的 `PASS` 测试覆盖，且来源性质、关系类型和反馈闭环的专门门禁全部通过。任何对抗检查仍为 `FAIL`、语义为 `UNKNOWN/CONFLICT`、独立重建未一致、P0/P1 未关闭或校验未通过时，不得交付为“公式关系已确认”。
+5. **创新性审计**：逐项重查独立项与最接近文献，避免把并列特征误当作协同效果。
+6. **客体适格性审计**：算法/AI 特征与技术特征整体分析，明确技术问题、技术手段和技术效果。
+7. **视觉审计**：把最终 DOCX/PDF 逐页渲染检查；查看每页正文、公式、表格、图片、分页、裁切和可读性。
+8. **缺口审计**：输出 `待发明人确认清单`，不得用占位文字伪装为已确认事实。
+9. **候选与全文证据审计**：先对 `work/prior_art_candidates.json` 重新运行 `prior_art_candidate_check.py`，确认每个检索方向仍有至少 5 个方向内同族去重的中文 CN `HIGH/MEDIUM` 候选且未以重复/低相关文献凑数；该数量仅是候选交接下限，不是饱和证明。再对承担查新或法律证明作用的文献运行 `prior_art_evidence_check.py`，确认最终依赖文献均为 `FULLTEXT_VERIFIED`，文件哈希、身份、章节、逐页记录和引用位置仍一致；下载成功状态和用户提供件不能替代该审计。
+10. **说明书学习与迁移审计**：对每个实际影响起草的样本重新运行 `specification_learning_check.py`，确认默认范围仍为说明书正文和说明书附图，四类学习结论及章节/逻辑/图文关系均可回指，单篇观察未冒充领域规律，组合领域的耦合关系由同一样本证据支撑，同领域通用结论覆盖不同实现路线，迁移句有本案证据，并检查未导入他案事实、未近似抄写、未用固定句首/段落长度/空泛效果语制造模板化文本。公式写法学习通过不等于公式技术关系已确认；含公式时仍以公式链审计为准。
+11. **受控进化审计**：启用外部规则时先运行 `learning_evolution.py verify`，只允许 `ACTIVE` 规则影响本案，并核对规则 ID、版本、迁移范围、领域/路线适用性、本案证据和实际改动。观察不得含原文、绝对路径、URL 或凭据；候选须有跨独立案件支持和不泄漏的留出/对抗评估；晋级须有人工批准。任何回归先停用/降级，不得以平均改善抵销公式、法律、隐私或事实越权失败。
+12. **案件状态与失效审计**：运行 `patent_case.py status` 和 `verify --all`；所有本模式必需工件只能是 `PASS` 或经规则允许的 `NOT_APPLICABLE`。任何 `STALE`、`FAIL`、未核验工件或未闭合依赖都阻止打包；结构化硬门禁不能由 `approve` 放行。
+13. **法律与呈现审计**：重新核验法律清单、快照有效期、来源指纹和人工确认报告；核验解析后的模板配置及其继承/锁定字段。法律时效或模板哈希变化后必须重做所有受影响下游工件。
+14. **纵向成效审计**：若本案使用了受控进化规则，使用 `evolution_effectiveness.py` 对脱敏、随机化的基线/增强稿进行配对盲评，并仅在结论为 `IMPROVING` 且无人为越权、公式/法律/隐私回归时放行；样本不足时应标为 `INSUFFICIENT` 或在未启用进化时明确 `NOT_APPLICABLE`，不得伪称自我进化有效。
+
+交付包建议包含：
+
+- `material_manifest.json` 与逐页审阅记录；
+- `case_state.json` 及最终 `status`/`verify --all` 摘要；
+- `formula_chain_ledger.json`（材料或草稿含公式、形式化约束或更新规则时）；
+- `prior_art_search_log.md`（或等价 JSON）、`work/prior_art_candidates.json`、候选门禁输出与 `prior_art_matrix.md`；
+- 说明书学习候选清单、用户提供的说明书正文/说明书附图、`specification_learning_ledger.json` 与校验输出；
+- `drafting_evidence_ledger.json`、本案技术单元的材料/确认绑定及客观缺口清单；
+- 启用受控跨案学习时：私有 `evolution_state.json` 的校验摘要、实际采用的规则 ID/版本及评估证据引用；状态文件不得因交付而公开客户信息或原始材料；
+- 启用受控跨案学习时：脱敏的 `evolution_effectiveness` 配对盲评报告及人工结论；未启用时在案件状态中记为 `NOT_APPLICABLE`；
+- 承担查新或法律证明作用时：逐篇官方公布文件、下载/来源审计、`prior_art_evidence_ledger.json` 与校验输出；
+- `legal_baseline_manifest.json`、有效的 `legal_snapshot.json`、具名人工确认的 `legal_baseline_report.json`；
+- `template_profile_resolved.json` 及其校验结果；
+- `material_review_report.md`；
+- `novelty_alignment.md` 与用户确认记录；
+- `draft_alignment.md` 与用户确认记录；
+- 申请文件草稿及逐页渲染件；
+- `pending_inventor_confirmations.md`；
+- `audit_report.md`。
+
+## 工具与环境
+
+Windows（PowerShell 7）环境初始化：
+
+```powershell
+& tools/setup_env.ps1
+```
+
+macOS/Linux 或 Bash 环境：
+
+```bash
+bash tools/setup_env.sh
+```
+
+常用工具：
+
+- `tools/patent_case.py`：统一案件编排器；管理模式、工件 DAG、语义校验、SHA-256、时效、全局失效传播、下一步建议与安全打包；
+- `tools/material_intake.py`：材料清单、Office→PDF、PDF 全页/图片逐项渲染与文本/页面索引；
+- `tools/material_review.py`：应用人工/Agent 逐项审阅记录，并校验来源状态、哈希、渲染文件和覆盖率；
+- `tools/formula_chain_check.py`：将 schema 2 公式链账本绑定到已完整审阅的材料清单，校验逐式来源与局部证据连接、公式来源性质、八类语义剖面及相容测试覆盖、符号、生产者/消费者边、条件传播、反馈环真实闭合、独立逆向重建、反例测试和问题关闭状态；只校验审阅证据结构，不自动证明数学真伪；
+- `tools/cnipa_epub_search.py`：CNIPA EPUB 搜索；
+- `tools/prior_art_candidate_check.py`：校验 3—8 个检索方向的中文 CN 专利候选清单，强制每方向至少 5 件方向内同族去重的 `HIGH/MEDIUM` 推荐，并区分原始命中、已筛选和最终推荐；不足时保持失败且要求记录扩展检索，不允许用同族、非 CN 或低相关文献凑数；
+- `tools/cnipa_publication_download.py`：通过可见官方网页逐篇、有人监督地接收一个 CNIPA PDF/ZIP；遇访问控制或持续空白结果页时无重试停止并生成单篇人工交接单，也可用 `--local-artifact` 离线导入用户下载件；执行域名、来源声明和包结构安全检查，把说明书与说明书附图作为硬门槛；不处理凭据/验证码，不批量，不声明全文已核验；
+- `tools/cnipa_access_policy.py`：CNIPA 单篇交互下载的公开号、官方域名、登录/验证码/限流、持续空白结果页宽限期和停止策略；
+- `tools/patent_fulltext_fetch.py`：从已知合法直接 URL 安全获取单个 PDF；只确认文件可获取和逐页解析，不声明全文已核验；
+- `tools/prior_art_evidence_check.py`：校验承担查新或法律证明作用的公布文件身份/完整性证据、逐页视觉覆盖和精确引用；
+- `tools/specification_learning_check.py`：校验用户提供的说明书正文/说明书附图学习账本，强制检查四类学习结论、章节功能、问题—手段—效果链、输入—处理—输出链、逆向重建、图文对应、反事实检查、组合领域画像、同领域多实现路线、迁移范围和反抄袭边界；
+- `tools/specification_architecture_check.py`：校验领域无关的说明书抽象模板，防止章节/层次/追踪链缺失、把公式编号偏好硬化为普遍规则，或把样本名称、路径和个案事实泄漏进长期模板；
+- `tools/drafting_evidence_check.py`：在起草前逐项校验技术事实、参数、公式/结构/图文关系及技术效果是否由当前案件材料或可追溯确认支撑；学习样本和进化规则不得替代本案证据；
+- `tools/learning_evolution.py`：把通过的学习账本转为待人工审阅的观察草案，并以关系原型、逐样本映射、不变量、本案槽位、竞争假设、留一推导和反例证伪管理领域/路线感知的受控交叉迁移候选；继续执行留出/对抗评估、人工晋级、即时降级、快照回滚与哈希链校验，不自动改写技能源码；
+- `tools/evolution_effectiveness.py`：对跨轮次的脱敏基线稿/增强稿做随机化配对盲评、精确配对符号检验、回归护栏和防篡改报告；不自动批准规则；
+- `tools/legal_baseline.py`：校验法律来源清单，低频顺序建立 CNIPA 官方页面状态快照，检查时效并生成需人工具名确认的法律基线报告；
+- `tools/template_profile.py`：解析 CNIPA 默认/代理机构呈现配置的继承关系和锁定字段，输出带哈希的可验证配置；
+- `tools/golden_case_runner.py`：校验并运行领域无关的黄金回归样本，只核对学习机制与证据锚点，不把样本内容写入通用模板；
+- `tools/case_matcher.py`：相关案例匹配；
+- `tools/patent_figures.py` / `tools/patent_figures_check.py`：附图生成与检查；
+- `tools/md_to_docx.py`：Markdown 转 DOCX；可通过已解析、已校验的 `--render-profile` 控制呈现，不得借配置改变技术或法律内容；
+- `tools/math_render.py` / `tools/mermaid_render.py`：公式和 Mermaid 渲染。
+
+工具说明见 [tools/README.md](tools/README.md)。工具输出是审阅辅助，不替代逐页人工判断与法律结论。

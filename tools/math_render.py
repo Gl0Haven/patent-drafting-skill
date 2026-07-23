@@ -13,7 +13,7 @@ r"""
   python tools/math_render.py -i draft.md -o draft_with_math.md
   python tools/math_render.py -i draft.md -o out.md --assets-dir math_figures
 
-依赖：``pip install matplotlib``（见仓库根 ``requirements.txt``）。
+依赖：``pip install matplotlib``（见 ``tools/requirements.txt``）。
 """
 from __future__ import annotations
 

@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "purpose": "说明书写法、写作内容、写作要求和写作逻辑的跨领域回归；不把样本个案事实迁移到新案件。",
+  "cases": [
+    {
+      "case_id": "CN109896266_mechanical",
+      "title": "自动上料装置",
+      "application_number": "CN201910281896.8",
+      "publication_number": "CN109896266A",
+      "granted_publication_number": "CN109896266B",
+      "domains": [
+        "机械装置",
+        "自动上料",
+        "分析仪器"
+      ],
+      "learning_role": "非公式型装置/动作链说明书",
+      "source_policy": {
+        "provided_by_user": true,
+        "legal_use": "仅作合法获得的专利说明书正文与说明书附图学习和回归",
+        "must_not_transfer_case_facts": true,
+        "must_not_copy_distinctive_phrasing": true
+      },
+      "input": {
+        "preferred_filename": "CN201910281896_FullTextImage.pdf",
+        "sha256": "D943A7ED2B93F98AEDC6D39573DB5E31DD19DC7F521AAAB9AE3F215275BE6C4A",
+        "bytes": 703634,
+        "page_count": 16,
+        "encrypted": false,
+        "page_size_points": [
+          595,
+          842
+        ],
+        "minimum_text_characters": 9000
+      },
+      "sections": {
+        "cover_and_abstract": [
+          1,
+          1
+        ],
+        "claims": [
+          2,
+          3
+        ],
+        "description": [
+          4,
+          8
+        ],
+        "description_drawings": [
+          9,
+          16
+        ]
+      },
+      "text_marker_checks": [
+        {
+          "marker": "附图说明",
+          "allowed_pages": [
+            4,
+            8
+          ]
+        },
+        {
+          "marker": "具体实施方式",
+          "allowed_pages": [
+            4,
+            8
+          ]
+        },
+        {
+          "marker": "安装板",
+          "allowed_pages": [
+            4,
+            8
+          ]
+        },
+        {
+          "marker": "取杯组件",
+          "allowed_pages": [
+            4,
+            8
+          ]
+        },
+        {
+          "marker": "平移推送组件",
+          "allowed_pages": [
+            4,
+            8
+          ]
+        },
+        {
+          "marker": "图14",
+          "allowed_pages": [
+            6,
+            16
+          ]
+        }
+      ],
+      "review_file": "golden_reviews/CN109896266_mechanical.json"
+    },
+    {
+      "case_id": "CN114553315_ai_communications",
+      "title": "基于CNN-biRNN的光纤非线性均衡方法及系统",
+      "application_number": "CN202210187883.6",
+      "publication_number": "CN114553315A",
+      "granted_publication_number": "CN114553315B",
+      "domains": [
+        "光纤通信",
+        "深度学习",
+        "信号处理"
+      ],
+      "learning_role": "公式密集型人工智能与通信交叉说明书",
+      "source_policy": {
+        "provided_by_user": true,
+        "legal_use": "仅作合法获得的专利说明书正文与说明书附图学习和回归",
+        "must_not_transfer_case_facts": true,
+        "must_not_copy_distinctive_phrasing": true
+      },
+      "input": {
+        "preferred_filename": "CN202210187883_FullTextImage.pdf",
+        "sha256": "FBCB58BA0BB1A8AC86EB0C1BC9774D2AE7D2FC7723EC57325849A96606A2FF43",
+        "bytes": 819247,
+        "page_count": 12,
+        "encrypted": false,
+        "page_size_points": [
+          595,
+          842
+        ],
+        "minimum_text_characters": 10000
+      },
+      "sections": {
+        "cover_and_abstract": [
+          1,
+          1
+        ],
+        "claims": [
+          2,
+          3
+        ],
+        "description": [
+          4,
+          11
+        ],
+        "description_drawings": [
+          12,
+          12
+        ]
+      },
+      "text_marker_checks": [
+        {
+          "marker": "附图说明",
+          "allowed_pages": [
+            4,
+            11
+          ]
+        },
+        {
+          "marker": "具体实施方式",
+          "allowed_pages": [
+            4,
+            11
+          ]
+        },
+        {
+          "marker": "CNN",
+          "allowed_pages": [
+            4,
+            11
+          ]
+        },
+        {
+          "marker": "biRNN",
+          "allowed_pages": [
+            4,
+            11
+          ]
+        },
+        {
+          "marker": "交叉熵",
+          "allowed_pages": [
+            4,
+            11
+          ]
+        },
+        {
+          "marker": "图2",
+          "allowed_pages": [
+            7,
+            12
+          ]
+        }
+      ],
+      "review_file": "golden_reviews/CN114553315_ai_communications.json"
+    }
+  ]
+}

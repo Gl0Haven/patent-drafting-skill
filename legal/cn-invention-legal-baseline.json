@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "baseline_id": "cn-invention-2026-01",
+  "jurisdiction": "CN",
+  "document_type": "invention_patent_application",
+  "as_of": "2026-07-23",
+  "status": "MACHINE_CURATED_REQUIRES_CASE_CONFIRMATION",
+  "scope_note": "用于中国发明专利说明书、权利要求书、摘要和附图起草的最低法律与审查基线；不是法律意见，具体案件仍须由具备权限的人员核验现行文本。",
+  "sources": [
+    {
+      "source_id": "cn_patent_law_2020",
+      "title": "中华人民共和国专利法（2020年修正）",
+      "authority": "全国人民代表大会常务委员会",
+      "source_status": "EFFECTIVE",
+      "effective_from": "2021-06-01",
+      "url": "https://www.cnipa.gov.cn/art/2020/11/23/art_524_171347.html",
+      "required_for_currentness": true
+    },
+    {
+      "source_id": "cn_patent_regulations_2023",
+      "title": "中华人民共和国专利法实施细则（2023年修订）",
+      "authority": "国务院",
+      "source_status": "EFFECTIVE",
+      "effective_from": "2024-01-20",
+      "url": "https://www.cnipa.gov.cn/art/2023/12/21/art_98_189197.html",
+      "required_for_currentness": true
+    },
+    {
+      "source_id": "cn_examination_guidelines_2023",
+      "title": "专利审查指南（2023）",
+      "authority": "国家知识产权局",
+      "source_status": "EFFECTIVE",
+      "effective_from": "2024-01-20",
+      "url": "https://www.cnipa.gov.cn/art/2023/12/21/art_526_189193.html",
+      "required_for_currentness": true
+    },
+    {
+      "source_id": "cn_examination_guidelines_amendment_2025",
+      "title": "国家知识产权局关于修改《专利审查指南》的决定（局令第84号）",
+      "authority": "国家知识产权局",
+      "source_status": "EFFECTIVE",
+      "effective_from": "2026-01-01",
+      "url": "https://www.cnipa.gov.cn/art/2025/11/13/art_526_202559.html",
+      "required_for_currentness": true
+    },
+    {
+      "source_id": "cn_examination_guidelines_amendment_2025_explanation",
+      "title": "《专利审查指南》修改解读",
+      "authority": "国家知识产权局",
+      "source_status": "NON_BINDING_GUIDANCE",
+      "effective_from": "2026-01-01",
+      "url": "https://www.cnipa.gov.cn/art/2025/11/13/art_66_202561.html",
+      "required_for_currentness": true
+    },
+    {
+      "source_id": "cn_ai_patent_application_guidance_2024",
+      "title": "人工智能相关发明专利申请指引（试行）",
+      "authority": "国家知识产权局",
+      "source_status": "NON_BINDING_GUIDANCE",
+      "effective_from": "2024-12-31",
+      "url": "https://www.cnipa.gov.cn/art/2024/12/31/art_66_196988.html",
+      "required_for_currentness": false
+    },
+    {
+      "source_id": "cn_electronic_xml_notice_2025",
+      "title": "关于专利业务办理系统全面启用XML格式文件相关事项的通知",
+      "authority": "国家知识产权局",
+      "source_status": "EFFECTIVE",
+      "effective_from": "2026-01-01",
+      "url": "https://www.cnipa.gov.cn/art/2025/11/12/art_75_202551.html",
+      "required_for_currentness": true
+    },
+    {
+      "source_id": "cn_guidelines_consultation_2025",
+      "title": "《专利审查指南修改草案（征求意见稿）》公开征求意见通知",
+      "authority": "国家知识产权局",
+      "source_status": "HISTORICAL_NOT_EFFECTIVE",
+      "effective_from": null,
+      "url": "https://www.cnipa.gov.cn/art/2025/4/30/art_75_199472.html",
+      "required_for_currentness": false
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "description_sufficient_disclosure",
+      "principle": "说明书应当对发明作出清楚、完整的说明，以所属技术领域技术人员能够实现为准；不能用样例事实或模型推测填补材料空缺。",
+      "legal_weight": "STATUTE_AND_REGULATION",
+      "source_ids": [
+        "cn_patent_law_2020",
+        "cn_patent_regulations_2023",
+        "cn_examination_guidelines_2023",
+        "cn_examination_guidelines_amendment_2025"
+      ]
+    },
+    {
+      "rule_id": "claims_supported_and_clear",
+      "principle": "权利要求书应当以说明书为依据，清楚、简要地限定要求保护的范围；说明书概括层与实施细节层应共同提供支持。",
+      "legal_weight": "STATUTE_AND_GUIDELINES",
+      "source_ids": [
+        "cn_patent_law_2020",
+        "cn_examination_guidelines_2023",
+        "cn_examination_guidelines_amendment_2025"
+      ]
+    },
+    {
+      "rule_id": "ai_overall_technical_analysis",
+      "principle": "涉及人工智能、算法或规则特征时，应结合全部技术特征整体分析其功能、相互支持关系和产生的技术效果，不得只写网络名称或抽象算法标签。",
+      "legal_weight": "GUIDELINES_AND_NON_BINDING_GUIDANCE",
+      "source_ids": [
+        "cn_examination_guidelines_amendment_2025",
+        "cn_examination_guidelines_amendment_2025_explanation",
+        "cn_ai_patent_application_guidance_2024"
+      ]
+    },
+    {
+      "rule_id": "drawings_and_reference_signs",
+      "principle": "附图、附图说明、具体实施方式和权利要求之间的部件、步骤、连接关系及附图标记应一致；附图不能替代必要的文字公开。",
+      "legal_weight": "REGULATION_AND_GUIDELINES",
+      "source_ids": [
+        "cn_patent_regulations_2023",
+        "cn_examination_guidelines_2023",
+        "cn_examination_guidelines_amendment_2025"
+      ]
+    },
+    {
+      "rule_id": "electronic_delivery_format",
+      "principle": "电子提交格式属于交付阶段约束；起草内容通过实质审查并不等于已满足电子文件格式、签章或系统校验要求。",
+      "legal_weight": "ADMINISTRATIVE_NOTICE",
+      "source_ids": [
+        "cn_electronic_xml_notice_2025"
+      ]
+    }
+  ],
+  "confirmation_policy": {
+    "required": true,
+    "maximum_snapshot_age_days": 30,
+    "allowed_hosts": [
+      "www.cnipa.gov.cn"
+    ],
+    "human_identity_required": true,
+    "automatic_legal_conclusion_forbidden": true,
+    "historical_sources_cannot_support_current_rules": true
+  }
+}

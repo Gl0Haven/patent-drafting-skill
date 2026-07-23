@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "profile_id": "law-firm-example",
+  "extends": "cnipa-default",
+  "description": "事务所配置示例：只演示版式、命名和表达偏好的继承，不代表任何具体事务所要求。",
+  "locked_constraints": {
+    "source_grounding_required": true,
+    "unsupported_content_forbidden": true,
+    "unknowns_must_be_disclosed": true,
+    "reference_facts_nontransferable": true,
+    "distinctive_reference_phrases_nontransferable": true,
+    "formula_chain_review_required_when_applicable": true,
+    "formula_free_overview_before_formula_detail": true,
+    "formula_symbols_explained_at_first_use": true,
+    "claims_supported_by_description": true,
+    "description_drawing_crosscheck_required": true,
+    "current_law_human_confirmation_required": true,
+    "final_authorized_human_review_required": true
+  },
+  "formatting": {
+    "body": {
+      "line_spacing": 1.5
+    },
+    "headings": {
+      "1": {
+        "size_pt": 15
+      },
+      "2": {
+        "size_pt": 13
+      }
+    }
+  },
+  "style_preferences": {
+    "step_heading_style": "inline_step_without_extra_subheading",
+    "formula_reference_style": "semantic_name_first_optional_number",
+    "title_preferred_max_characters": 25
+  },
+  "delivery": {
+    "output_basename": "客户编号_发明名称_申请文件",
+    "include_change_log": true
+  }
+}

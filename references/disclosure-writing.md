@@ -1,7 +1,7 @@
-# 交底书写作（patent-drafting · §5·交底书）
+# 交底书写作（patent-drafting · 阶段 8.4）
 
 > 调用方：patent-drafting/SKILL.md。本文件给出技术交底书撰写的要点与对自带交底书工具页的引用。
-> **路径约定**：`references/disclosure-prompts/`、`tools/` 均相对本技能根目录；运行命令以 `$SKILL_DIR`（本技能安装根目录，定义见 SKILL.md「环境」节，宿主无关、脱敏不含用户名）为根。权威模板与全套分步指令已并入本技能 `references/disclosure-prompts/`，无外部私有路径依赖。
+> **路径约定**：`references/disclosure-prompts/`、`tools/` 均相对本技能根目录。先切换到技能根目录再运行文中的相对命令；权威模板与全套分步指令已并入本技能，无外部私有路径依赖。
 
 ## 权威模板与分步指令（写前必读，均在 references/disclosure-prompts/）
 
@@ -12,13 +12,13 @@
 
 ## 与 patent-drafting 主流程的衔接
 
-- §1 关键词与方向、§2 CNIPA 查新、§3 领域写法、§4 创新性补全、§4.5 客体自审的产出，直接喂给交底书：
+- 阶段 1—5 的材料证据、技术图谱、查新、独立审查和访谈产出，直接喂给交底书：
   - 查新与区别论述 → 写入交底书「现有技术对比 / 区别（1.1）」；
   - 客体自审结论 → 用于校正专利点的技术方案属性，不写入正文。
 
 ## 交底书写作要点（概览，细则以上面 prompt 为准）
 
-1. **材料扫描**：含 Office 文档时，先用 `tools/docx_to_md.py`/`tools/pptx_to_md.py` 转 md 再读（命令见下）。
+1. **材料扫描**：统一执行 `references/material-intake-and-review.md`。PDF 逐页渲染并视觉审阅；Word/PPT 必须先导出 PDF。`docx_to_md.py`/`pptx_to_md.py` 只能辅助检索，不能替代页面审阅。
 2. **专利点**：候选→融合→选定；每个专利点写清技术问题、技术手段、技术效果（与 §4.5 三要素一致）。
 3. **图示**：3.2 系统框图、3.4 流程图用 fenced ```mermaid```，**不要 ASCII 框图**；定稿用 `tools/mermaid_render.py` 转 PNG。
 4. **符号与公式**：按 §7.7 体例（维度、下标、无字母多义、分隔符统一），3.4.1 符号表，3.5 符号同形；公式渲染可用 `tools/math_render.py`。
@@ -31,11 +31,12 @@
 
 ## 读料工具命令
 
-```bash
-conda run --no-capture-output -n patent-drafting python "$SKILL_DIR/tools/docx_to_md.py" --input "<path>.docx" --output "<dir>/<name>.md"
-conda run --no-capture-output -n patent-drafting python "$SKILL_DIR/tools/pptx_to_md.py" --input "<path>.pptx" --output "<dir>/<name>.md"
+```powershell
+conda run --no-capture-output -n patent-drafting python `
+  tools/material_intake.py "<材料路径>" --output-dir "<独立输出目录>"
 ```
-（依赖由 `tools/setup_env.sh` 装好，见 SKILL.md「环境」节；旧版 .ppt 不支持，先另存 .pptx。）
+
+工具输出中的 `PENDING` 页面必须逐页查看。转换失败时要求用户提供 PDF，并把该来源列入审查限制。
 
 ## 说明书 vs 交底书
 

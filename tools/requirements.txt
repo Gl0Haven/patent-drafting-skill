@@ -1,9 +1,14 @@
-# 使用 tools/md_to_docx.py、docx_to_md.py、pptx_to_md.py、math_render.py 时安装
+# 使用材料接入、Office/PDF 处理及文档生成工具时安装
 python-docx>=1.1.0
-# 定稿图示（mermaid → PNG）须 Node：在 tools/ 执行 npm install 或 npx，见 tools/README.md
+# 定稿图示（mermaid → PNG）须 Node：优先在 tools/ 执行 npm install；仅显式授权时才允许 npx 临时下载，见 tools/README.md
 mammoth>=1.6.0
 python-pptx>=0.6.21
 matplotlib>=3.8.0
+PyMuPDF>=1.24.0
+pypdf>=5.0.0
+pdfplumber>=0.11.0
+Pillow>=10.0.0
+pywin32>=306; platform_system == "Windows"
 
-# 可选：Step 5 国知局 epub.cnipa.gov.cn 抓取（Playwright，体积较大；未写入本文件以免默认全量安装）
+# 可选：阶段 3 国知局 epub.cnipa.gov.cn 抓取（Playwright，体积较大；未写入本文件以免默认全量安装）
 #   pip install -r tools/requirements-cnipa.txt && python -m playwright install chromium

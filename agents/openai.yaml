@@ -1,0 +1,7 @@
+interface:
+  display_name: "Patent Drafting"
+  short_description: "材料审阅、查新、对齐与中国发明专利起草"
+  default_prompt: "使用 $patent-drafting 审阅我提供的材料，先完成可视化材料理解和查新，再通过两次对齐门禁起草中国发明专利申请文件。"
+
+policy:
+  allow_implicit_invocation: true

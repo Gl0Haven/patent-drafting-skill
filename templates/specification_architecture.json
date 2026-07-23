@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "template_type": "ABSTRACT_CN_SPECIFICATION_ARCHITECTURE",
+  "source_policy": {
+    "case_fact_sources": [
+      "CURRENT_CASE_MATERIAL",
+      "TRACEABLE_USER_CONFIRMATION"
+    ],
+    "exemplar_role": "WRITING_MOVE_ONLY",
+    "missing_fact_actions": [
+      "ASK_USER",
+      "HOLD",
+      "OMIT"
+    ],
+    "rule_precedence": [
+      "CURRENT_CASE_FACTS",
+      "CURRENT_CASE_INSTRUCTIONS",
+      "CURRENT_OFFICIAL_REQUIREMENTS",
+      "VALIDATED_WRITING_STRATEGY"
+    ]
+  },
+  "sections": [
+    {
+      "id": "title_and_technical_field",
+      "purpose": "界定保护对象、技术主题和所属技术领域，不在此处代替技术方案或创造性论证。",
+      "required_questions": [
+        "标题是否覆盖核心处理对象、核心技术手段和拟保护类型？",
+        "技术领域是否准确定位到具体处理对象或应用场景？"
+      ],
+      "required_elements": [
+        "保护对象",
+        "技术主题",
+        "保护类型",
+        "具体技术领域"
+      ],
+      "forbidden_shortcuts": [
+        "把效果口号写成技术手段",
+        "照搬参考案件的标题长度、前缀或术语"
+      ]
+    },
+    {
+      "id": "background",
+      "purpose": "使非本领域读者理解应用场景、必要基础、代表性现有路径及其导致的客观技术问题。",
+      "required_questions": [
+        "读者理解后续方案所需的对象、过程和术语是否已经交代？",
+        "现有路径的处理机制、适用条件和客观局限是否清楚？",
+        "待解决问题是否由前述局限自然导出且未提前泄露本方案？"
+      ],
+      "required_elements": [
+        "应用场景",
+        "必要基础",
+        "代表性现有路径",
+        "客观局限",
+        "待解决技术问题"
+      ],
+      "forbidden_shortcuts": [
+        "只写领域宏观意义",
+        "以未核验结论贬低现有技术",
+        "把本方案特征倒写为现有技术缺陷"
+      ]
+    },
+    {
+      "id": "invention_content",
+      "purpose": "建立目的、总体方案、步骤机制、形式化细节、系统映射和有益效果之间的完整支持链。",
+      "required_questions": [
+        "总体方案能否在不依赖公式编号的情况下走完输入、处理、中间产出和最终输出？",
+        "每个必要步骤是否写明输入、操作、产出、下游用途及相应机制？",
+        "公式、网络、参数和系统模块是否都能回扣到总体方案中的技术对象？",
+        "有益效果是否同时说明产生效果的方案特征、作用机制和结果？"
+      ],
+      "required_elements": [
+        "发明目的",
+        "总体技术方案",
+        "详细方法步骤",
+        "形式化或结构细节",
+        "系统或装置映射",
+        "有益效果"
+      ],
+      "forbidden_shortcuts": [
+        "用公式、模型名称或模块名称代替技术操作",
+        "只列效果而不说明对应方案和作用机制",
+        "把可选实现混写成所有实施方式必需的技术特征"
+      ]
+    },
+    {
+      "id": "drawings",
+      "purpose": "用图示呈现正文已经公开的流程、结构、连接、时序或结果关系，并建立可逐项核对的图文映射。",
+      "required_questions": [
+        "每幅图是否有正文依据、明确图名和必要标号？",
+        "流程图、系统图或结构图是否与正文顺序、名称和连接关系一致？",
+        "图中是否出现正文未解释的步骤、模块、数据流或结果？"
+      ],
+      "required_elements": [
+        "附图清单",
+        "图名",
+        "图号或标号",
+        "正文引用",
+        "图文一致性"
+      ],
+      "forbidden_shortcuts": [
+        "用图补充正文从未公开的核心特征",
+        "只给图题而不在正文解释关键关系"
+      ]
+    },
+    {
+      "id": "embodiments",
+      "purpose": "沿总体方案的同一技术顺序给出可执行实现、条件、参数来源、操作过程和可验证结果。",
+      "required_questions": [
+        "实施例是否覆盖独立方案中需要充分公开的全部必要环节？",
+        "具体参数、设备、数据、训练设置和结果是否均有当前案件来源？",
+        "具体实现是否解释了抽象步骤如何落地，而不是简单重复发明内容？",
+        "结果或实验是否说明评价条件、口径和与方案特征的关系？"
+      ],
+      "required_elements": [
+        "实施条件",
+        "具体输入",
+        "操作顺序",
+        "参数或结构实例",
+        "输出或结果",
+        "来源边界"
+      ],
+      "forbidden_shortcuts": [
+        "虚构设备、参数、训练过程或实验结果",
+        "在实施例中首次引入不可缺少的核心技术特征",
+        "仅把发明内容机械复制一遍"
+      ]
+    },
+    {
+      "id": "alternatives_and_scope",
+      "purpose": "在本案证据支持范围内说明替代实现、可选条件和等效关系，避免把单一实施例误写成唯一方案。",
+      "required_questions": [
+        "哪些条件是必要特征，哪些是优选、可选或可替换实现？",
+        "替代实现是否保持相同技术关系且具有当前案件证据？",
+        "范围说明是否避免新增未公开内容或空泛扩大保护范围？"
+      ],
+      "required_elements": [
+        "必要与可选特征区分",
+        "有证据的替代实现",
+        "适用边界",
+        "与主方案的一致关系"
+      ],
+      "forbidden_shortcuts": [
+        "用领域常识补造替代方案",
+        "使用无技术关系支撑的兜底句扩大范围"
+      ]
+    }
+  ],
+  "solution_layers": [
+    {
+      "id": "technical_problem_model",
+      "purpose": "定义对象、环境、已知过程、约束和待解决问题。",
+      "required_slots": [
+        "technical_object",
+        "operating_context",
+        "known_process",
+        "constraint_or_failure",
+        "target_problem"
+      ]
+    },
+    {
+      "id": "general_solution",
+      "purpose": "以技术对象和产出名称走完方案主链，通常先不依赖公式和具体参数。",
+      "required_slots": [
+        "technical_input",
+        "ordered_operations",
+        "named_intermediate_outputs",
+        "final_output",
+        "dependency_chain"
+      ]
+    },
+    {
+      "id": "step_mechanisms",
+      "purpose": "逐步骤解释处理关系、局部作用和与下一步骤的接口。",
+      "required_slots": [
+        "step_input",
+        "technical_operation",
+        "step_output",
+        "downstream_use",
+        "local_mechanism_or_effect"
+      ]
+    },
+    {
+      "id": "formal_detail",
+      "purpose": "按需补充公式、网络结构、算法、参数、边界和求解或训练过程。",
+      "required_slots": [
+        "formal_object_name",
+        "inputs_and_state",
+        "relation_or_structure",
+        "output",
+        "conditions_and_boundaries",
+        "upstream_and_downstream_link"
+      ]
+    },
+    {
+      "id": "embodiment_instantiation",
+      "purpose": "用本案证据把抽象关系实例化为可执行条件和可核验结果。",
+      "required_slots": [
+        "implementation_context",
+        "concrete_inputs",
+        "concrete_settings",
+        "execution_sequence",
+        "result_and_evaluation",
+        "evidence_source"
+      ]
+    }
+  ],
+  "step_microstructure": {
+    "required_slots": [
+      "input",
+      "operation",
+      "output",
+      "downstream_use"
+    ],
+    "conditional_slots": [
+      "local_mechanism",
+      "boundary_condition",
+      "alternative_implementation"
+    ],
+    "wide_then_detailed": "CONDITIONAL_STRATEGY",
+    "prohibited_substitutes": [
+      "PURPOSE_ONLY",
+      "FORMULA_LABEL_ONLY",
+      "MODEL_NAME_ONLY",
+      "VAGUE_RESULT_ONLY"
+    ]
+  },
+  "traceability": {
+    "paths": {
+      "problem_solution_effect": [
+        "background_limitation",
+        "technical_problem",
+        "technical_feature",
+        "step_result",
+        "technical_effect",
+        "claim_support"
+      ],
+      "data_flow": [
+        "technical_input",
+        "processing_operation",
+        "intermediate_output",
+        "next_step_input",
+        "final_output",
+        "technical_use"
+      ],
+      "formal_chain": [
+        "source_or_definition",
+        "formal_input",
+        "relation_or_structure",
+        "formal_output",
+        "consumer",
+        "technical_meaning"
+      ],
+      "cross_document": [
+        "method_step",
+        "system_module",
+        "drawing_node",
+        "embodiment_evidence",
+        "claim_feature"
+      ]
+    },
+    "reverse_checks": [
+      "从最终输出逆推必要输入、状态、步骤和条件",
+      "从每项有益效果逆推对应特征和作用机制",
+      "从系统模块逆推其执行的方法步骤和数据接口",
+      "从图中节点逆推正文定义、连接和实施例支撑"
+    ]
+  },
+  "formula_policy": {
+    "overview_strategy": "FORMULA_FREE_OR_LOW_SYMBOL_BY_DEFAULT",
+    "overview_strategy_status": "CONDITIONAL_STRATEGY",
+    "equation_labels": "ALLOWED_WHEN_USEFUL",
+    "semantic_name_when_referenced": "REQUIRED",
+    "reference_rule": "式号可以作为定位锚点，但不得成为公式技术含义、输入输出或上下游关系的唯一载体。",
+    "required_formula_slots": [
+      "semantic_name",
+      "source_or_derivation_status",
+      "input",
+      "relation",
+      "output",
+      "symbol_scope",
+      "conditions_and_boundaries",
+      "upstream_producer",
+      "downstream_consumer",
+      "technical_meaning"
+    ],
+    "symbol_policy": "符号在首次需要的位置就地解释并保持作用域一致；重复出现时沿用同一含义。",
+    "exception_rule": "当形式化表达本身构成必要技术关系时，可在总体方案或主步骤中保留最低必要符号，但仍须先后给出自然语言技术含义。"
+  },
+  "domain_adapters": {
+    "communications_and_signal_processing": {
+      "trigger_evidence": [
+        "信号、信道、波形、采样、编码、估计、检测或优化对象在当前材料中明确出现"
+      ],
+      "added_questions": [
+        "信号从何处获得、经过哪些表示变换、各维度和状态的物理含义是什么？",
+        "估计量、目标函数、约束、更新量和终止条件如何形成闭环？"
+      ],
+      "logic_order": [
+        "system_or_channel_context",
+        "signal_acquisition",
+        "representation_and_preprocessing",
+        "estimation_or_optimization",
+        "decision_or_reconstruction",
+        "performance_and_conditions"
+      ],
+      "required_interfaces": [
+        "signal_source_to_representation",
+        "intermediate_estimate_to_next_operation",
+        "optimization_output_to_technical_use"
+      ],
+      "do_not_assume": [
+        "信道模型",
+        "噪声分布",
+        "采样条件",
+        "收敛性",
+        "性能提升"
+      ]
+    },
+    "artificial_intelligence_and_networks": {
+      "trigger_evidence": [
+        "模型、网络、训练、推理、损失或数据集对象在当前材料中明确出现"
+      ],
+      "added_questions": [
+        "原始技术对象如何变为网络输入，输入形状和语义是什么？",
+        "各模块如何处理前序表示，融合或连接关系是什么？",
+        "监督信号、损失、优化过程和推理输出如何与技术任务对应？"
+      ],
+      "logic_order": [
+        "data_source_and_label",
+        "preprocessing_and_input_representation",
+        "module_roles_and_connections",
+        "feature_or_state_transformation",
+        "training_objective_and_update",
+        "inference_output_and_postprocessing",
+        "technical_result_and_evaluation"
+      ],
+      "required_interfaces": [
+        "physical_or_domain_object_to_model_input",
+        "module_output_to_next_module_input",
+        "loss_or_supervision_to_parameter_update",
+        "model_output_to_technical_result"
+      ],
+      "do_not_assume": [
+        "数据来源",
+        "标签方式",
+        "网络层数",
+        "训练轮次",
+        "损失权重",
+        "评价结果"
+      ]
+    },
+    "physical_device_and_process": {
+      "trigger_evidence": [
+        "实体部件、空间关系、材料状态、工艺动作或控制时序在当前材料中明确出现"
+      ],
+      "added_questions": [
+        "部件、材料或工序之间的空间、连接和时序关系是什么？",
+        "状态变化由哪个结构或动作产生，如何传递到最终技术效果？"
+      ],
+      "logic_order": [
+        "device_or_material_context",
+        "components_and_initial_state",
+        "spatial_or_connection_relation",
+        "operation_or_process_sequence",
+        "state_transition",
+        "output_and_effect"
+      ],
+      "required_interfaces": [
+        "component_to_component",
+        "operation_to_state_change",
+        "state_change_to_output"
+      ],
+      "do_not_assume": [
+        "材料性质",
+        "尺寸公差",
+        "连接方式",
+        "工艺窗口",
+        "寿命或可靠性"
+      ]
+    },
+    "cross_domain_composite": {
+      "trigger_evidence": [
+        "当前材料同时出现两个以上领域，且存在明确的数据、能量、控制、状态或约束接口"
+      ],
+      "added_questions": [
+        "每个领域模块分别接收什么、产生什么，跨域接口传递的对象和语义是什么？",
+        "联合方案的协同作用来自哪条可追溯关系，而不是哪些模块的简单并列？"
+      ],
+      "logic_order": [
+        "domain_roles",
+        "per_domain_local_chain",
+        "cross_domain_interface",
+        "joint_processing_or_feedback",
+        "combined_output",
+        "coupled_effect_and_boundary"
+      ],
+      "required_interfaces": [
+        "source_domain_output_to_target_domain_input",
+        "semantic_or_physical_alignment",
+        "feedback_or_joint_constraint_when_present"
+      ],
+      "do_not_assume": [
+        "跨域接口",
+        "联合目标",
+        "反馈关系",
+        "协同效果",
+        "分开的单领域样本可以证明组合关系"
+      ]
+    }
+  },
+  "few_shot_learning_policy": {
+    "epistemic_levels": {
+      "2_to_5_independent_samples": "FEW_SHOT_HYPOTHESIS",
+      "more_than_5_independent_samples": "MULTI_SAMPLE_HYPOTHESIS",
+      "validated_and_human_approved": "ACTIVE_RULE"
+    },
+    "prototype_requirements": [
+      "RELATIONAL_NODES",
+      "DIRECTED_EDGES",
+      "CONNECTED_GRAPH",
+      "PER_SAMPLE_NODE_MAPPING",
+      "PER_SAMPLE_EDGE_MAPPING"
+    ],
+    "abstraction_requirements": [
+      "INVARIANTS_SUPPORTED_BY_ALL_SAMPLES",
+      "CURRENT_CASE_ONLY_VARIABLE_SLOTS",
+      "AT_LEAST_TWO_RIVAL_HYPOTHESES",
+      "LEAVE_ONE_OUT_RECONSTRUCTION"
+    ],
+    "falsification_tests": {
+      "LEXICAL_DECOY": "REJECT",
+      "RELATION_SWAP": "REJECT",
+      "MISSING_REQUIRED_SLOT": "HOLD"
+    },
+    "activation_requirements": [
+      "INDEPENDENT_HELD_OUT_PASS",
+      "INDEPENDENT_ADVERSARIAL_PASS",
+      "NO_CRITICAL_REGRESSION",
+      "EXPLICIT_HUMAN_APPROVAL"
+    ]
+  },
+  "leakage_guard": {
+    "prohibited_persistence": [
+      "ABSOLUTE_PATH",
+      "CASE_IDENTIFIER",
+      "REFERENCE_FILENAME",
+      "CASE_TECHNICAL_FACT",
+      "CASE_PARAMETER_OR_RESULT",
+      "VERBATIM_EXEMPLAR_SENTENCE"
+    ],
+    "allowed_persistence": [
+      "ABSTRACT_SECTION_PURPOSE",
+      "RELATIONAL_WRITING_MOVE",
+      "EVIDENCE_REQUIREMENT",
+      "DOMAIN_ADAPTER_QUESTION",
+      "FAILURE_MODE_AND_GUARD"
+    ]
+  }
+}

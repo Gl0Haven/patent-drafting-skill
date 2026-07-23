@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "case_id": "CN109896266_mechanical",
+  "source_sha256": "D943A7ED2B93F98AEDC6D39573DB5E31DD19DC7F521AAAB9AE3F215275BE6C4A",
+  "review_status": "MODEL_VISUAL_AND_TEXT_REVIEWED",
+  "human_approved": false,
+  "review_scope": {
+    "description_pages": [
+      4,
+      8
+    ],
+    "description_drawing_pages": [
+      9,
+      16
+    ],
+    "all_scoped_pages_visually_checked": true,
+    "text_layer_cross_checked": true
+  },
+  "quality_dimensions": {
+    "writing_style": [
+      "先用总体构成和位置关系建立装置全貌，再逐层拆解部件、局部结构和连接方式。",
+      "叙述以可观察的结构关系和动作结果为中心，不用抽象功能名称代替必要结构。"
+    ],
+    "writing_content": [
+      "完整说明总体架构、部件编号、装配或空间关系、运动或受力路径、异常防护以及完整工作循环。",
+      "具体实施方式把部件关系重新绑定到附图，并说明上料、取料、平移、推送等动作如何前后衔接。"
+    ],
+    "writing_requirements": [
+      "附图标记只定义一次，但每个关键标记都应在正文和至少一幅附图中可追踪。",
+      "先写较宽的结构关系，再写有助于支持授权和实施的具体局部结构，不把实施例参数倒灌为不必要限制。"
+    ],
+    "writing_logic": [
+      "总体结构到局部结构，再到动作链和技术效果，最后用完整工作过程回扣各组件。",
+      "技术效果必须能沿结构或动作因果链回溯，不能只写效率提高、避免卡滞等结论。"
+    ]
+  },
+  "regression_assertions": [
+    {
+      "id": "device-overview-before-detail",
+      "assertion": "装置说明必须先建立总体构成、相对位置和物料路径，再进入局部零件细节。"
+    },
+    {
+      "id": "device-action-chain",
+      "assertion": "至少给出一条从输入物料到最终推送结果的完整动作链，并标明各组件的状态转换。"
+    },
+    {
+      "id": "device-drawing-traceability",
+      "assertion": "部件名称、附图标记、正文关系和动作过程必须四向一致。"
+    },
+    {
+      "id": "device-effect-causality",
+      "assertion": "每项关键效果必须绑定造成该效果的结构关系或动作机制。"
+    }
+  ],
+  "anti_patterns": [
+    "只列零件清单，不说明相对位置、连接关系和协同动作。",
+    "只写功能或效果，不给实现该功能的结构和动作依据。",
+    "附图编号存在，但正文中无法定位或不同页面含义漂移。",
+    "把本样本的具体部件、尺寸或业务场景机械套入其他案件。"
+  ],
+  "transfer_boundary": {
+    "transferable": [
+      "总体架构到局部结构再到动作闭环的组织逻辑",
+      "结构关系与附图标记的追踪方法",
+      "结构或动作到效果的因果写法"
+    ],
+    "forbidden": [
+      "本案具体反应杯结构、零部件组合和编号",
+      "本案独特措辞或连续句式",
+      "未由新案件材料支持的尺寸、材料、连接和效果"
+    ]
+  },
+  "known_limitations": [
+    "样本有益效果段部分表达仍偏概括，不能把它当作效果因果说明的最高标准。",
+    "本样本用于学习装置与动作链，不用于推导方法公式、训练流程或软件实现要求。"
+  ]
+}

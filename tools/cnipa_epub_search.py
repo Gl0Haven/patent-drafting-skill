@@ -14,7 +14,7 @@
 
 **检索词拆分（仅按空白）**：命令行中所有参数会按 **Python 空白规则**（`str.split()`）拆成多段；
 **一段一查**，结果按公开号去重合并。**不在本脚本内**对长中文做自动分词或拆字——**相关度高的语义化
-检索单位须在 Agent 生成 Bash 前完成**（见 ``prompts/prior_art_search.md``「国知局检索词（生成阶段必做）」）。
+检索单位须在 Agent 生成命令前完成**（见 ``references/prior-art-and-eligibility.md``）。
 若需**整句一次**向公布站提交（站内 AND），请改用 ``cnipa_epub_crawler.py`` 单传一句。
 
 需已安装：pip install -r tools/requirements-cnipa.txt && python -m playwright install chromium
@@ -30,15 +30,20 @@
 若需将结果页 HTML 保存到磁盘，请改用 ``cnipa_epub_crawler.py``；若只对已有 HTML 文件做解析，
 请用 ``cnipa_epub_parse.py``。
 
-环境变量：与 ``cnipa_epub_crawler.py`` 相同（如 ``EPUB_WAF_MAX_WAIT_SEC``、``PLAYWRIGHT_HEADED``）。
+单次最多 3 个检索单元，复用一个浏览器会话并在请求间强制等待至少 12 秒。
+出现验证码、登录、401/403/429 或频控提示立即停止，不自动重试。批量需求请改用
+国知局数据资源公共服务系统。
 """
 from __future__ import annotations
 
 import json
 import os
 import sys
+import time
+from typing import TextIO
 
-_MAX_TERMS = 8
+_MAX_TERMS = 3
+_MIN_INTERVAL_SECONDS = 12.0
 
 
 def _ensure_utf8_stdio() -> None:
@@ -77,18 +82,26 @@ def _dedupe_hits(hits_lists: list) -> list:
     return out
 
 
-def _usage() -> None:
-    print("usage: python tools/cnipa_epub_search.py <term> [more terms...]", file=sys.stderr)
+def _usage(stream: TextIO = sys.stderr) -> None:
+    print("usage: python tools/cnipa_epub_search.py <term> [more terms...]", file=stream)
     print(
-        "whitespace splits to multiple terms; one Playwright run per term; merge by pub_number.",
-        file=sys.stderr,
+        "whitespace splits to at most 3 terms; one browser session; >=12s between queries.",
+        file=stream,
     )
-    print('example: python tools/cnipa_epub_search.py "batch 调度 异构"', file=sys.stderr)
+    print('example: python tools/cnipa_epub_search.py "batch 调度 异构"', file=stream)
 
 
 def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_stdio()
     argv = argv if argv is not None else sys.argv[1:]
+    if argv in (["-h"], ["--help"]):
+        _usage(sys.stdout)
+        return 0
+    unknown_options = [arg for arg in argv if arg.startswith("-")]
+    if unknown_options:
+        print("ERROR: unknown option(s): %s" % ", ".join(unknown_options), file=sys.stderr)
+        _usage()
+        return 2
     terms = _terms_from_argv(argv)
     if not terms:
         _usage()
@@ -101,7 +114,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    os.environ.setdefault("EPUB_WAF_MAX_WAIT_SEC", "180")
+    try:
+        interval = max(
+            _MIN_INTERVAL_SECONDS,
+            float(os.environ.get("CNIPA_QUERY_INTERVAL_SECONDS", "15")),
+        )
+    except ValueError:
+        print("ERROR: CNIPA_QUERY_INTERVAL_SECONDS must be a number", file=sys.stderr)
+        return 2
 
     try:
         import playwright  # noqa: F401
@@ -112,18 +132,42 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    from cnipa_epub_crawler import search_epub_keyword
+    from cnipa_access_policy import CnipaAccessStopError, install_response_monitor
+    from cnipa_epub_crawler import (
+        _launch_browser,
+        _new_context,
+        search_epub_keyword_with_page,
+    )
     from cnipa_epub_parse import hits_to_jsonable
+    from playwright.sync_api import sync_playwright
 
     multi = len(terms) > 1
     last_html = ""
     all_batches: list = []
 
     try:
-        for kw in terms:
-            html, hits = search_epub_keyword(kw)
-            last_html = html
-            all_batches.append(hits)
+        with sync_playwright() as p:
+            browser = _launch_browser(p)
+            context = _new_context(browser)
+            try:
+                page = context.new_page()
+                monitor = install_response_monitor(page)
+                for index, kw in enumerate(terms):
+                    if index:
+                        time.sleep(interval)
+                    html, hits = search_epub_keyword_with_page(
+                        page,
+                        kw,
+                        response_monitor=monitor,
+                    )
+                    last_html = html
+                    all_batches.append(hits)
+            finally:
+                context.close()
+                browser.close()
+    except CnipaAccessStopError as e:
+        print("CNIPA_ACCESS_STOP:", e, file=sys.stderr)
+        return 3
     except Exception as e:
         print("CNIPA_EPUB_ERROR:", e, file=sys.stderr)
         return 1
@@ -153,7 +197,8 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     print(
-        "EPUB_NOTE: html_bytes=%d disk=0" % len(last_html),
+        "EPUB_NOTE: html_bytes=%d disk=0 session=1 interval_seconds=%g"
+        % (len(last_html), interval),
         file=sys.stderr,
         flush=True,
     )

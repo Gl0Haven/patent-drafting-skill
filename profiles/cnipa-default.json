@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "profile_id": "cnipa-default",
+  "extends": null,
+  "description": "中国发明专利通用起草与交付基线。版式可继承调整，事实、公式、法律和人工复核约束不可放宽。",
+  "locked_constraints": {
+    "source_grounding_required": true,
+    "unsupported_content_forbidden": true,
+    "unknowns_must_be_disclosed": true,
+    "reference_facts_nontransferable": true,
+    "distinctive_reference_phrases_nontransferable": true,
+    "formula_chain_review_required_when_applicable": true,
+    "formula_free_overview_before_formula_detail": true,
+    "formula_symbols_explained_at_first_use": true,
+    "claims_supported_by_description": true,
+    "description_drawing_crosscheck_required": true,
+    "current_law_human_confirmation_required": true,
+    "final_authorized_human_review_required": true
+  },
+  "formatting": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_top_cm": 2.54,
+      "margin_bottom_cm": 2.54,
+      "margin_left_cm": 3.17,
+      "margin_right_cm": 3.17
+    },
+    "body": {
+      "east_asia_font": "宋体",
+      "latin_font": "Times New Roman",
+      "size_pt": 10.5,
+      "line_spacing": 1.15,
+      "space_before_pt": 0,
+      "space_after_pt": 6
+    },
+    "headings": {
+      "1": {
+        "east_asia_font": "黑体",
+        "latin_font": "Arial",
+        "size_pt": 16,
+        "bold": true,
+        "space_before_pt": 12,
+        "space_after_pt": 6
+      },
+      "2": {
+        "east_asia_font": "黑体",
+        "latin_font": "Arial",
+        "size_pt": 14,
+        "bold": true,
+        "space_before_pt": 10,
+        "space_after_pt": 6
+      },
+      "3": {
+        "east_asia_font": "宋体",
+        "latin_font": "Times New Roman",
+        "size_pt": 12,
+        "bold": true,
+        "space_before_pt": 8,
+        "space_after_pt": 4
+      }
+    },
+    "images": {
+      "max_width_inches": 5.5,
+      "max_height_inches": 8.2
+    }
+  },
+  "style_preferences": {
+    "description_architecture": "overview_then_relations_then_detail_then_effect",
+    "step_heading_style": "inline_step_without_extra_subheading",
+    "formula_reference_style": "semantic_name_first_optional_number",
+    "symbol_explanation_style": "explain_once_at_first_use",
+    "embodiment_style": "repeat_logic_with_material_supported_parameters",
+    "title_preferred_max_characters": null
+  },
+  "delivery": {
+    "language": "zh-CN",
+    "markdown_encoding": "utf-8",
+    "output_basename": "专利申请文件",
+    "include_change_log": true
+  }
+}

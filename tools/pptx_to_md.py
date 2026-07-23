@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-将 PowerPoint（.pptx）按页导出为 Markdown，并抽取幻灯片中的嵌入图片，便于 Step 2 扫描与 Agent Read。
+将 PowerPoint（.pptx）按页导出为 Markdown，并抽取幻灯片中的嵌入图片，便于阶段 1 的材料导航与 Agent Read。
 
-依赖 python-pptx（见仓库根目录 requirements.txt）。
+依赖 python-pptx（见 ``tools/requirements.txt``）。
 
 用法:
   python pptx_to_md.py --input review.pptx --output outputs/case/review.md
@@ -24,7 +24,7 @@ def _require_pptx():
         from pptx.enum.shapes import MSO_SHAPE_TYPE
     except ImportError:
         print(
-            "缺少依赖 python-pptx。请在技能根目录执行: pip install -r requirements.txt",
+            "缺少依赖 python-pptx。请在技能根目录执行: pip install -r tools/requirements.txt",
             file=sys.stderr,
         )
         sys.exit(1)

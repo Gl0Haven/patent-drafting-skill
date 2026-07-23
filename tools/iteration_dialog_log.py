@@ -13,7 +13,7 @@ DEFAULT_LOG = "交底书修订对话记录.md"
 
 FILE_HEADER = """# 交底书修订对话记录
 
-> 由 `iteration_dialog_log.py` 或 Agent 按 `prompts/iteration_context.md` 追加；每条含**记录时间**与本轮说明。请勿删除既有条目。
+> 由 `iteration_dialog_log.py` 或 Agent 按 `references/disclosure-prompts/iteration_context.md` 追加；每条含**记录时间**与本轮说明。请勿删除既有条目。
 
 """
 

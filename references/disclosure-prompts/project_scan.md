@@ -1,4 +1,4 @@
-# 项目文档扫描（Step 2）
+# 项目文档扫描（主流程阶段 1—2 的交底书子流程）
 
 ## 目标
 
@@ -29,31 +29,31 @@
 
 - 大仓库先用搜索 / 语义检索定位关键文件，再精读。
 - 记录**引用路径或文件名**，便于在交底书中写「参见某设计」时脱敏表述。
-- 凡出现 **`.docx` / `.pptx`**，**必须**按下一节 **「Office 文档」** 先转 Markdown 再读，不可跳过或只扫纯文本而漏掉 Office。
+- 材料接入、Office→PDF、逐页渲染、视觉审阅和证据清单必须遵循 [`../material-intake-and-review.md`](../material-intake-and-review.md)；本文件只补充项目扫描优先级。
+- 文本抽取/转 Markdown 仅用于搜索导航，不能替代原始版面、表格、批注、公式、附图和页间关系的逐页视觉审阅。
 
-## Office 文档（.docx / .pptx）：必先转换再读
+## Office/PDF 材料：统一接入后逐页审阅
 
-**格式**：脚本仅支持 OOXML（**`.docx` / `.pptx`**）。旧版 **`.doc` / `.ppt`** 须先在 Office / WPS 中**另存为**新格式后再走下列流程。
+先在技能根目录运行：
 
-Agent **不得**因「只能舒适读取文本」而**遗漏**项目内的 Word / PPT：**必须先转为 Markdown 再纳入扫描**，不能只扫 `.md` 与源码。
+```powershell
+conda run --no-capture-output -n patent-drafting python `
+  tools/material_intake.py "<项目或材料路径>" --output-dir "<独立接入目录>"
+```
 
-1. **发现**：在扫描目录内 **`Glob` 或列举** `*.docx`、`*.pptx`（含子目录，如 `docs/sample_*.docx`）。
-2. **转换（本仓库脚本）**：对每个文件执行（路径按实际替换；`${CLAUDE_SKILL_DIR}` 为技能根）：
+执行顺序：
 
-   ```bash
-   python3 ${CLAUDE_SKILL_DIR}/tools/docx_to_md.py -i "<路径>/<名>.docx" -o "<同目录或 docs>/<名>.md"
-   python3 ${CLAUDE_SKILL_DIR}/tools/pptx_to_md.py -i "<路径>/<名>.pptx" -o "<同目录或 docs>/<名>.md"
-   ```
+1. 先检查 `material_manifest.json` 中的失败项、宏格式提示、外链/转换器信息和源文件/PDF 哈希；
+2. 对每个 `page_index.json` 中列出的渲染页逐页查看，记录表格、公式、附图、标注、页眉页脚和版面异常；
+3. 用 `tools/material_review.py apply` 写入独立审阅账本，再用 `check` 验证哈希、页面文件和覆盖率；
+4. 仅在完成上述视觉审阅后，才可把 `extracted_text.md`、`docx_to_md.py` 或 `pptx_to_md.py` 的输出用于全文搜索和引用定位；
+5. 对转换失败或不支持的格式，保留 `ERROR/WARNING`，使用原生应用或安全替代格式补审，不得静默跳过。
 
-   需已 `pip install -r requirements.txt`。输出旁会生成 **`{md 主名}_media/`**，内为嵌入图，**以生成的 `.md` 正文与图片引用为扫描依据**。
-3. **再读**：**`Read`** 上述新生成的 `.md`（及必要时扫一眼 `_media` 文件名用于脱敏引用），与原有 `.md`、代码**同等对待**，摘要进专利点材料表。
-4. **解析重点**：表格、编号列表、**PPT 每页标题与正文**、**Word 修订区以外的正文**、**备注**（`pptx_to_md` 会写入「备注」小节）——均属可专利化叙述来源。
+## 图片与裸图目录
 
-## 图片与裸图目录（跳过单独识图）
-
-- **`sample_assets/`** 等目录下的 **独立 `.png` / `.jpg` / `.webp` 等**：**不作为** Step 2 必须逐个打开、OCR 或描述的对象（与 Word/PPT 内嵌图**通常重复**时更不必重复读图）。
-- **例外**：用户**点名**某图片路径，或某图**未**出现在任何已转换 Office 的 `_media` 中且对专利点明显关键时，再按需处理。
-- Word/PPT 转换后，嵌入图已在 **`![](相对路径)`** 中体现，**以 Markdown 文本扫描为主**即可。
+- 独立 `.png` / `.jpg` / `.webp` 等先纳入材料清单；凡含独立技术事实、标注、结构关系或实验结果的图片必须查看。
+- 能由源文件哈希、页码和内容确认与已审阅 Office/PDF 页面完全重复的副本，可以在清单中记录“重复于来源/页码”后免于重复实质分析，但不得仅凭文件名推定重复。
+- OCR 或 Markdown 图片引用只是辅助；以实际图像内容和来源可追溯性为准。
 
 ## 示例案件 `knowledge/docs/`（练习时勿漏）
 
@@ -62,7 +62,7 @@ Agent **不得**因「只能舒适读取文本」而**遗漏**项目内的 Word 
 | 路径 | 动作 |
 |------|------|
 | `docs/architecture.md` | 直接 Read |
-| `docs/sample_architecture_review.docx` | **先** `docx_to_md.py` → 再 Read 生成的 `.md` |
-| `docs/sample_scheduler_deck.pptx` | **先** `pptx_to_md.py` → 再 Read 生成的 `.md` |
-| `docs/sample_assets/*.png` | **跳过**单独精读（内容已由 Office 内嵌图 + 转换 MD 覆盖） |
+| `docs/sample_architecture_review.docx` | `material_intake.py` → PDF 全页渲染 → 逐页审阅；Markdown 仅作导航 |
+| `docs/sample_scheduler_deck.pptx` | `material_intake.py` → PDF 全页渲染 → 逐页审阅；Markdown 仅作导航 |
+| `docs/sample_assets/*.png` | 纳入清单；查看非重复或无法证明重复的图片 |
 | `pkg/scheduler/*.go` | Read |

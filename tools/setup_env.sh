@@ -8,7 +8,7 @@ ENV=patent-drafting
 HERE="$(cd "$(dirname "$0")" && pwd)"          # tools/
 RUN="conda run --no-capture-output -n $ENV"
 
-echo "[1/5] conda 环境"
+echo "[1/6] conda 环境"
 if conda env list | grep -qiE "[/\\\\]envs[/\\\\]${ENV}\$|^${ENV}[[:space:]]"; then
   echo "      $ENV 已存在，跳过创建"
 else
@@ -16,17 +16,22 @@ else
   conda create -n "$ENV" python=3.11 -y
 fi
 
-echo "[2/5] Python 包 (playwright/mammoth/python-pptx/python-docx/matplotlib)"
+echo "[2/6] Python 包 (Office/PDF/图像/文档/CNIPA)"
 $RUN python -m pip install -r "$HERE/requirements.txt" -r "$HERE/requirements-cnipa.txt"
 
-echo "[3/5] playwright chromium 浏览器"
+echo "[3/6] playwright chromium 浏览器"
 $RUN python -m playwright install chromium
 
-echo "[4/5] nodejs + mermaid-cli (交底书流程图渲染)"
+echo "[4/6] nodejs + mermaid-cli (交底书流程图渲染)"
 $RUN node --version >/dev/null 2>&1 || conda install -n "$ENV" -c conda-forge nodejs -y
 $RUN mmdc --version >/dev/null 2>&1 || $RUN npm install -g @mermaid-js/mermaid-cli
 
-echo "[5/5] 生成 puppeteer 配置（指向本机 playwright chromium；机器本地、不入库）"
+echo "[5/6] 生成 puppeteer 配置（指向本机 playwright chromium；机器本地、不入库）"
 $RUN python "$HERE/gen_puppeteer_config.py" "$HERE/puppeteer-config.json"
+
+echo "[6/6] 材料接入与审阅工具静态检查"
+$RUN python -m py_compile "$HERE/material_intake.py" "$HERE/material_review.py"
+$RUN python "$HERE/material_intake.py" --help >/dev/null
+$RUN python "$HERE/material_review.py" --help >/dev/null
 
 echo "[done] patent-drafting 环境就绪。所有工具用： conda run --no-capture-output -n patent-drafting python <tool>"

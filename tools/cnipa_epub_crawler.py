@@ -1,42 +1,15 @@
 # -*- coding: utf-8 -*-
-"""
-中国专利公布公告网站点：http://epub.cnipa.gov.cn/ —— **首页「公布公告查询」** 检索（#indexForm / #searchStr）。
+"""国知局专利公布公告系统的低频、交互式检索。
 
-须安装 **Playwright + Chromium**。若只需内存中解析、不落盘 HTML，优先用同目录 **`cnipa_epub_search.py`**；
-本文件侧重 **写出结果页 HTML** 与可插拔的 ``fetch_epub_result_html`` API。
+本工具使用默认 Chromium 指纹和页面上的正常点击/键盘操作，不隐藏自动化特征，
+不执行脚本强制提交，不处理验证码，不自动登录，不切换代理。出现 401/403/429、
+验证码、频控或登录要求时立即停止且不重试。多词低频复用请使用
+``cnipa_epub_search.py``；批量数据需求应改走国知局数据资源公共服务系统。
 
--------------------------------------------------------------------------------
-一、整体流程（单次检索）
--------------------------------------------------------------------------------
-1. 启动 Chromium（默认无头；可用环境变量改为有界面）。
-2. 新建浏览器上下文：设定 **桌面 Chrome UA**、**zh-CN**、固定 **视口**（见 ``_new_context``），使请求形态接近普通用户浏览器。
-3. ``page.goto`` 站点首页，**wait_until="load"**。
-4. **等待首页可检索**：首页在访客到达后会先经 **前端脚本/WAF 一类逻辑**，未通过前 **不会出现** 检索输入框 ``#searchStr``。本实现通过 **周期性轮询 DOM**（每 3 秒一次，总时长见 ``EPUB_WAF_MAX_WAIT_SEC``，默认 180s）直到 ``#searchStr`` 出现；**不是**用 requests 直接 POST 能等价替代的步骤。
-5. ``page.fill`` 将关键词写入 ``#searchStr``，对 ``#indexForm`` 执行 **submit**（而非单独点按钮），并 ``expect_navigation`` 等待结果页 **load**。
-6. 结果页 **安定等待**：依次尝试 **load / networkidle**（超时则忽略），再 **固定短时 sleep**，减轻列表/统计脚本未跑完就取 HTML 导致的空壳或半截 DOM。
-7. ``page.content()`` 取全页 HTML；若处于导航中抛错则 **重试退避**（``_safe_page_content``），避免竞态。
-8. 后续解析由 **`cnipa_epub_parse.py`** 完成（本文件 ``search_epub_keyword`` 内会调用）。
-
--------------------------------------------------------------------------------
-二、策略摘要：在解决什么、用了哪些手段
--------------------------------------------------------------------------------
-- **为何用 Playwright**：站点依赖 **浏览器内 JavaScript** 渲染与风控后再开放检索框；**纯 HTTP 抓取**往往拿不到含 ``#searchStr`` 的可用首页或拿不到真实结果 DOM。
-- **所谓「绕过」**：指 **技术层面** 与无头自动化、静态抓取之间的 gap——通过 **真实 Chromium 内核 + 等待 JS 完成 + 常见浏览器指纹**（UA、语言、viewport）降低「一进来就_submit」的失败率；**不**表示规避法律法规或站点服务条款，用途应限合法检索与交底书查新辅助。
-- **反自动化/特征**：启动参数 ``--disable-blink-features=AutomationControlled`` 用于减弱 Chromium 的 **webdriver 自动化开关** 暴露（效果因站点升级而变，非保证）。
-- **不覆盖的场景**：图形/滑块验证码、短信验证、强制登录等——若站点突然启用，本脚本**无**专门破解逻辑；可尝试 ``PLAYWRIGHT_HEADED=1`` 人工辅助或改用 **WebSearch**（见 ``prompts/prior_art_search.md``）。
-
--------------------------------------------------------------------------------
-三、检索关键词建议
--------------------------------------------------------------------------------
-- 公布站首页检索框对 **多个词** 通常按 **同时包含（AND）** 理解，**词多且专**时极易 **0 条**；**建议每次尽量使用单个词或极短短语** 做一次检索，需要宽召回时可用 **`cnipa_epub_search.py`**（按空白拆成多词、多次检索再合并），或分多次手动换关键词。
-- 本脚本命令行默认仍接受一个参数字符串（可含空格）；含空格时与浏览器内一次提交一致，语义上仍是 **整句 AND**，不等同于拆词多查。
-
--------------------------------------------------------------------------------
-环境变量
--------------------------------------------------------------------------------
-  EPUB_WAF_MAX_WAIT_SEC  轮询等待 #searchStr 的最长时间，默认 180
-  PLAYWRIGHT_HEADED        设为 1 时使用有界面 Chromium
-  EPUB_RESULT_HTML         结果页 HTML 完整路径；不设则 tools/_last_result_YYYYMMDDHHmmss.html
+环境变量：
+  EPUB_HOME_MAX_WAIT_SEC  等待公开检索框的最长时间，默认 45，范围 10..90 秒
+  PLAYWRIGHT_HEADED       设为 1 时使用有界面 Chromium（不会用于人工解验证码）
+  EPUB_RESULT_HTML        结果页 HTML 完整路径
 """
 from __future__ import annotations
 
@@ -45,10 +18,15 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Callable
+from typing import Callable, TextIO
 
 from playwright.sync_api import Browser, BrowserContext, Error, Page, Playwright, sync_playwright
 
+from cnipa_access_policy import (
+    CnipaAccessStopError,
+    assert_page_access_allowed,
+    install_response_monitor,
+)
 from cnipa_epub_parse import EpubSearchHit, hits_to_jsonable, parse_search_result_html
 
 
@@ -63,14 +41,12 @@ def _ensure_utf8_stdio() -> None:
 
 
 EPUB_BASE = "http://epub.cnipa.gov.cn/"
-DEFAULT_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-)
-
-
 def _max_wait_sec() -> float:
-    return float(os.environ.get("EPUB_WAF_MAX_WAIT_SEC", "180"))
+    raw = os.environ.get("EPUB_HOME_MAX_WAIT_SEC", "45")
+    try:
+        return min(90.0, max(10.0, float(raw)))
+    except ValueError as exc:
+        raise ValueError("EPUB_HOME_MAX_WAIT_SEC must be a number") from exc
 
 
 def _headed() -> bool:
@@ -82,34 +58,43 @@ def default_result_html_path() -> Path:
     return Path(__file__).resolve().parent / f"_last_result_{ts}.html"
 
 
-def wait_for_epub_home_ready(page: Page, *, max_wait_sec: float | None = None) -> None:
+def wait_for_epub_home_ready(
+    page: Page,
+    *,
+    response_monitor: list | None = None,
+    max_wait_sec: float | None = None,
+) -> None:
     limit = max_wait_sec if max_wait_sec is not None else _max_wait_sec()
-    page.goto(EPUB_BASE, wait_until="load", timeout=120_000)
+    monitor = response_monitor if response_monitor is not None else install_response_monitor(page)
+    page.goto(EPUB_BASE, wait_until="domcontentloaded", timeout=60_000)
+    assert_page_access_allowed(page, monitor)
     elapsed = 0.0
-    step = 3.0
+    step = 1.0
     while elapsed < limit:
         page.wait_for_timeout(int(step * 1000))
         elapsed += step
+        assert_page_access_allowed(page, monitor)
         if page.query_selector("#searchStr"):
             return
     raise TimeoutError(
-        f"{limit}s 内未出现检索框 #searchStr；可增大 EPUB_WAF_MAX_WAIT_SEC 或设置 PLAYWRIGHT_HEADED=1"
+        f"{limit:g}s 内未出现公开检索框 #searchStr；本轮停止，不自动重试或处理验证页面"
     )
 
 
-def _wait_result_page_settled(page: Page) -> None:
+def _wait_result_page_settled(page: Page, response_monitor: list) -> None:
     try:
-        page.wait_for_load_state("load", timeout=30_000)
+        page.wait_for_load_state("load", timeout=15_000)
     except Exception:
         pass
     try:
-        page.wait_for_load_state("networkidle", timeout=25_000)
+        page.wait_for_load_state("networkidle", timeout=10_000)
     except Exception:
         pass
     page.wait_for_timeout(800)
+    assert_page_access_allowed(page, response_monitor)
 
 
-def _safe_page_content(page: Page, *, max_attempts: int = 10) -> str:
+def _safe_page_content(page: Page, *, max_attempts: int = 2) -> str:
     last_err: Exception | None = None
     for i in range(max_attempts):
         try:
@@ -120,7 +105,7 @@ def _safe_page_content(page: Page, *, max_attempts: int = 10) -> str:
             if "navigating" not in msg and "changing" not in msg:
                 raise
             try:
-                page.wait_for_load_state("load", timeout=20_000)
+                page.wait_for_load_state("load", timeout=8_000)
             except Exception:
                 pass
             page.wait_for_timeout(400 + 200 * i)
@@ -129,20 +114,37 @@ def _safe_page_content(page: Page, *, max_attempts: int = 10) -> str:
     raise RuntimeError("_safe_page_content: 未返回内容")
 
 
-def submit_index_search(page: Page, keyword: str) -> None:
+def _first_visible(page: Page, selectors: tuple[str, ...]):
+    for selector in selectors:
+        locator = page.locator(selector)
+        try:
+            for index in range(min(locator.count(), 5)):
+                candidate = locator.nth(index)
+                if candidate.is_visible():
+                    return candidate
+        except Exception:
+            continue
+    return None
+
+
+def submit_index_search(page: Page, keyword: str, response_monitor: list) -> None:
     page.fill("#searchStr", keyword)
-    with page.expect_navigation(timeout=120_000, wait_until="load"):
-        form = page.query_selector("#indexForm")
-        if form:
-            form.evaluate("el => el.submit()")
-        else:
-            page.evaluate(
-                """() => {
-                const f = document.getElementById('indexForm');
-                if (f) f.submit();
-            }"""
-            )
-    _wait_result_page_settled(page)
+    submit = _first_visible(
+        page,
+        (
+            "#indexForm button[type='submit']",
+            "#indexForm input[type='submit']",
+            "#indexForm button",
+            "#indexForm .search-btn",
+            "#indexForm [onclick*='search']",
+        ),
+    )
+    if submit is not None:
+        submit.click(timeout=15_000)
+    else:
+        # 键盘回车属于正常的页面交互；禁止 form.submit()/evaluate 强制绕过前端流程。
+        page.locator("#searchStr").press("Enter")
+    _wait_result_page_settled(page, response_monitor)
 
 
 def fetch_epub_result_html(
@@ -160,8 +162,9 @@ def fetch_epub_result_html(
         context = _new_context(browser)
         try:
             page = context.new_page()
-            wait_for_epub_home_ready(page)
-            submit_index_search(page, keyword)
+            monitor = install_response_monitor(page)
+            wait_for_epub_home_ready(page, response_monitor=monitor)
+            submit_index_search(page, keyword, monitor)
             return _safe_page_content(page)
         finally:
             context.close()
@@ -180,28 +183,24 @@ def search_epub_keyword(
 def search_epub_keyword_with_page(
     page: Page,
     keyword: str,
+    *,
+    response_monitor: list | None = None,
 ) -> tuple[str, list[EpubSearchHit]]:
-    wait_for_epub_home_ready(page)
-    submit_index_search(page, keyword)
+    monitor = response_monitor if response_monitor is not None else install_response_monitor(page)
+    wait_for_epub_home_ready(page, response_monitor=monitor)
+    submit_index_search(page, keyword, monitor)
     html = _safe_page_content(page)
     return html, parse_search_result_html(html)
 
 
 def _launch_browser(p: Playwright) -> Browser:
-    return p.chromium.launch(
-        headless=not _headed(),
-        args=[
-            "--disable-blink-features=AutomationControlled",
-            "--no-sandbox",
-        ],
-    )
+    return p.chromium.launch(headless=not _headed())
 
 
 def _new_context(browser: Browser) -> BrowserContext:
     return browser.new_context(
-        user_agent=DEFAULT_USER_AGENT,
         locale="zh-CN",
-        viewport={"width": 1280, "height": 900},
+        accept_downloads=True,
     )
 
 
@@ -212,8 +211,9 @@ def _dump_home_debug() -> None:
         browser = _launch_browser(p)
         context = _new_context(browser)
         page = context.new_page()
+        monitor = install_response_monitor(page)
         try:
-            wait_for_epub_home_ready(page)
+            wait_for_epub_home_ready(page, response_monitor=monitor)
             out.write_text(page.content(), encoding="utf-8")
             print("已保存:", out)
         finally:
@@ -221,18 +221,39 @@ def _dump_home_debug() -> None:
             browser.close()
 
 
-if __name__ == "__main__":
+def _usage(stream: TextIO = sys.stderr) -> None:
+    print("usage: python tools/cnipa_epub_crawler.py <keyword>", file=stream)
+    print("       python tools/cnipa_epub_crawler.py --dump-home", file=stream)
+    print("one quoted keyword is submitted as a single CNIPA query; result HTML is saved.", file=stream)
+
+
+def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_stdio()
-    argv = [a for a in sys.argv[1:] if a.strip()]
-    if argv and argv[0] in ("--dump-home", "-d"):
+    argv = [a for a in (argv if argv is not None else sys.argv[1:]) if a.strip()]
+    if argv in (["-h"], ["--help"]):
+        _usage(sys.stdout)
+        return 0
+    if argv in (["--dump-home"], ["-d"]):
         _dump_home_debug()
-        sys.exit(0)
-    kw = (argv[0] if argv else "批处理").strip()
+        return 0
+    unknown_options = [arg for arg in argv if arg.startswith("-")]
+    if unknown_options:
+        print("ERROR: unknown option(s): %s" % ", ".join(unknown_options), file=sys.stderr)
+        _usage()
+        return 2
+    if len(argv) != 1:
+        print("ERROR: provide exactly one quoted keyword.", file=sys.stderr)
+        _usage()
+        return 2
+    kw = argv[0].strip()
     try:
         out_html, hits = search_epub_keyword(kw)
+    except CnipaAccessStopError as e:
+        print("CNIPA_ACCESS_STOP:", e, file=sys.stderr)
+        return 3
     except Exception as e:
         print("CNIPA_EPUB_ERROR:", e, file=sys.stderr)
-        sys.exit(1)
+        return 1
     out_path = Path(
         os.environ.get("EPUB_RESULT_HTML", "").strip() or default_result_html_path()
     )
@@ -252,3 +273,8 @@ if __name__ == "__main__":
         json.dumps(hits_to_jsonable(hits), ensure_ascii=False),
         flush=True,
     )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

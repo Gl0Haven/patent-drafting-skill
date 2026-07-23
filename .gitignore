@@ -4,3 +4,12 @@ tools/puppeteer-config.json
 tools/node_modules/
 **/__pycache__/
 *.pyc
+debug.log
+output/
+tmp/
+.publish/
+
+# 受控进化的案件私有状态；仓库只保留工具与模板
+learning-state/
+**/evolution_state.json
+**/.learning_evolution.lock

@@ -27,9 +27,23 @@ import sys
 from pathlib import Path
 
 from docx import Document
+from docx.enum.section import WD_ORIENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Cm, Inches, Pt, RGBColor
+
+try:
+    from .template_profile import (
+        TemplateProfileError,
+        read_json as read_template_profile_json,
+        verify_resolved_profile,
+    )
+except ImportError:  # 直接执行本脚本时，tools 目录位于 sys.path
+    from template_profile import (  # type: ignore[no-redef]
+        TemplateProfileError,
+        read_json as read_template_profile_json,
+        verify_resolved_profile,
+    )
 
 # 插图最大尺寸（英寸）：在常见 A4、默认边距下保证整图可见、按比例缩放（不过宽也不过高）。
 _DEFAULT_IMAGE_MAX_W_IN = 5.5
@@ -410,6 +424,122 @@ def _set_run_font(run, name: str = "宋体", size_pt: float | None = None, bold:
         run.font.bold = bold
 
 
+def _set_bilingual_font(
+    target,
+    *,
+    east_asia_font: str,
+    latin_font: str,
+    size_pt: float,
+    bold: bool | None = None,
+) -> None:
+    """同时设置 Latin 与 East Asia 字体，避免只改 ``font.name`` 后中文回退。"""
+    target.font.name = latin_font
+    r_pr = target._element.get_or_add_rPr()
+    r_fonts = r_pr.get_or_add_rFonts()
+    r_fonts.set(qn("w:ascii"), latin_font)
+    r_fonts.set(qn("w:hAnsi"), latin_font)
+    r_fonts.set(qn("w:eastAsia"), east_asia_font)
+    target.font.size = Pt(size_pt)
+    if bold is not None:
+        target.font.bold = bold
+
+
+def _iter_table_paragraphs(table):
+    for row in table.rows:
+        for cell in row.cells:
+            yield from cell.paragraphs
+            for nested in cell.tables:
+                yield from _iter_table_paragraphs(nested)
+
+
+def _iter_document_paragraphs(doc: Document):
+    yield from doc.paragraphs
+    for table in doc.tables:
+        yield from _iter_table_paragraphs(table)
+
+
+def _paragraph_heading_level(paragraph) -> int | None:
+    style = getattr(paragraph, "style", None)
+    candidates = (
+        getattr(style, "style_id", "") or "",
+        getattr(style, "name", "") or "",
+    )
+    for candidate in candidates:
+        match = re.search(r"(?:Heading|标题)\s*([1-9])", candidate, re.IGNORECASE)
+        if match:
+            return int(match.group(1))
+    return None
+
+
+def _apply_render_profile(doc: Document, profile: dict) -> None:
+    """把已校验的解析配置应用到页面、样式、段落和现有 runs。"""
+    formatting = profile["formatting"]
+    page = formatting["page"]
+    body = formatting["body"]
+    headings = formatting["headings"]
+
+    for section in doc.sections:
+        if page["orientation"] == "landscape":
+            section.orientation = WD_ORIENT.LANDSCAPE
+            section.page_width = Cm(29.7)
+            section.page_height = Cm(21.0)
+        else:
+            section.orientation = WD_ORIENT.PORTRAIT
+            section.page_width = Cm(21.0)
+            section.page_height = Cm(29.7)
+        section.top_margin = Cm(page["margin_top_cm"])
+        section.bottom_margin = Cm(page["margin_bottom_cm"])
+        section.left_margin = Cm(page["margin_left_cm"])
+        section.right_margin = Cm(page["margin_right_cm"])
+
+    try:
+        normal = doc.styles["Normal"]
+        _set_bilingual_font(
+            normal,
+            east_asia_font=body["east_asia_font"],
+            latin_font=body["latin_font"],
+            size_pt=body["size_pt"],
+        )
+    except (AttributeError, KeyError):
+        pass
+
+    for level_text, heading in headings.items():
+        try:
+            style = doc.styles[f"Heading {int(level_text)}"]
+        except (KeyError, ValueError):
+            continue
+        _set_bilingual_font(
+            style,
+            east_asia_font=heading["east_asia_font"],
+            latin_font=heading["latin_font"],
+            size_pt=heading["size_pt"],
+            bold=heading["bold"],
+        )
+
+    for paragraph in _iter_document_paragraphs(doc):
+        level = _paragraph_heading_level(paragraph)
+        selected = headings.get(str(level)) if level is not None else None
+        if selected is None:
+            selected = body
+            paragraph.paragraph_format.line_spacing = body["line_spacing"]
+        paragraph.paragraph_format.space_before = Pt(selected["space_before_pt"])
+        paragraph.paragraph_format.space_after = Pt(selected["space_after_pt"])
+        for run in paragraph.runs:
+            _set_bilingual_font(
+                run,
+                east_asia_font=selected["east_asia_font"],
+                latin_font=selected["latin_font"],
+                size_pt=selected["size_pt"],
+                bold=selected.get("bold"),
+            )
+
+
+def _load_render_profile(path: Path) -> dict:
+    payload = read_template_profile_json(path)
+    verify_resolved_profile(payload)
+    return payload
+
+
 def _add_inline_to_paragraph(paragraph, text: str, *, mono: bool = False):
     """解析 **粗体**、`行内代码` 与普通文本，写入同一段落。"""
     if not text:
@@ -449,6 +579,7 @@ def _add_body_paragraph(
     text: str,
     base_dir: Path | None = None,
     *,
+    image_max_w_in: float = _DEFAULT_IMAGE_MAX_W_IN,
     image_max_h_in: float = _DEFAULT_IMAGE_MAX_H_IN,
 ):
     p = doc.add_paragraph()
@@ -464,7 +595,7 @@ def _add_body_paragraph(
             p,
             text,
             base_dir,
-            image_max_w_in=_DEFAULT_IMAGE_MAX_W_IN,
+            image_max_w_in=image_max_w_in,
             image_max_h_in=image_max_h_in,
         )
     else:
@@ -703,6 +834,7 @@ def convert_md_to_docx(
     *,
     image_max_w_in: float = _DEFAULT_IMAGE_MAX_W_IN,
     image_max_h_in: float = _DEFAULT_IMAGE_MAX_H_IN,
+    render_profile: dict | None = None,
 ) -> Document:
     doc = Document()
     # 默认正文样式
@@ -731,6 +863,7 @@ def convert_md_to_docx(
                     doc,
                     t,
                     base_dir,
+                    image_max_w_in=image_max_w_in,
                     image_max_h_in=image_max_h_in,
                 )
         para_buf = []
@@ -942,6 +1075,9 @@ def convert_md_to_docx(
         i += 1
 
     flush_paragraph()
+    if render_profile is not None:
+        verify_resolved_profile(render_profile)
+        _apply_render_profile(doc, render_profile)
     return doc
 
 
@@ -957,16 +1093,27 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--image-max-width-inches",
         type=float,
-        default=_DEFAULT_IMAGE_MAX_W_IN,
+        default=None,
         metavar="IN",
-        help=f"插图最大宽度（英寸，默认 {_DEFAULT_IMAGE_MAX_W_IN}），与高度共同约束等比缩放",
+        help=(
+            "插图最大宽度（英寸）；未指定时读取 --render-profile，"
+            f"否则默认 {_DEFAULT_IMAGE_MAX_W_IN}"
+        ),
     )
     p.add_argument(
         "--image-max-height-inches",
         type=float,
-        default=_DEFAULT_IMAGE_MAX_H_IN,
+        default=None,
         metavar="IN",
-        help=f"插图最大高度（英寸，默认 {_DEFAULT_IMAGE_MAX_H_IN}），避免竖图仅按宽度缩放后超出单页可视区域",
+        help=(
+            "插图最大高度（英寸）；未指定时读取 --render-profile，"
+            f"否则默认 {_DEFAULT_IMAGE_MAX_H_IN}"
+        ),
+    )
+    p.add_argument(
+        "--render-profile",
+        default=None,
+        help="由 template_profile.py resolve 生成并通过哈希校验的配置 JSON",
     )
     p.add_argument(
         "--no-math-render",
@@ -990,11 +1137,33 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_math_render:
         md_text = _maybe_render_math_md(md_text, base)
 
+    render_profile = None
+    if args.render_profile:
+        try:
+            render_profile = _load_render_profile(Path(args.render_profile).resolve())
+        except TemplateProfileError as exc:
+            print(f"错误：渲染配置无效：{exc}", file=sys.stderr)
+            return 2
+
+    profile_images = (
+        render_profile["formatting"]["images"] if render_profile is not None else {}
+    )
+    image_max_w_in = (
+        args.image_max_width_inches
+        if args.image_max_width_inches is not None
+        else profile_images.get("max_width_inches", _DEFAULT_IMAGE_MAX_W_IN)
+    )
+    image_max_h_in = (
+        args.image_max_height_inches
+        if args.image_max_height_inches is not None
+        else profile_images.get("max_height_inches", _DEFAULT_IMAGE_MAX_H_IN)
+    )
     doc = convert_md_to_docx(
         md_text,
         base_dir=base,
-        image_max_w_in=args.image_max_width_inches,
-        image_max_h_in=args.image_max_height_inches,
+        image_max_w_in=image_max_w_in,
+        image_max_h_in=image_max_h_in,
+        render_profile=render_profile,
     )
     out_path = Path(args.output).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)

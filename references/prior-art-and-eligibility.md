@@ -1,63 +1,182 @@
-# 查新与客体适格性自审（patent-drafting · §2 / §4.5）
+# 查新、领域范例学习与客体适格性自审
 
-> 调用方：patent-drafting/SKILL.md。本文件给出 CNIPA 查新与客体适格性自审的流程、工具命令与兜底。
-> **路径约定**：下列 `tools/`、`references/` 均相对本技能根目录；运行命令以 `$SKILL_DIR`（本技能安装根目录，定义见 SKILL.md「环境」节，宿主无关、脱敏不含用户名）为根。工具/知识均已并入本技能自带，无外部私有路径依赖；环境缺失走兜底并标注来源可靠性。
+> 调用方：`patent-drafting/SKILL.md`。本文件以 2026 年 1 月 1 日施行的《专利审查指南》修改为当前基线；正式提交前仍须核对 CNIPA 最新文本。
 
-## §A CNIPA 查新（保新颖性）
+## A. 提问前查新
 
-执行前先通读查新指引：`references/disclosure-prompts/prior_art_search.md`。
+拿到足以识别主题的材料后，先检索，再向用户提出实质性技术问题。唯一例外是获取材料路径、目标申请类型或交付物等必要物流信息。
 
-### 工具优先：tools/cnipa_epub_search.py（依赖兄弟模块 cnipa_epub_parse.py / cnipa_epub_crawler.py，已一并自带）
+### A.1 检索准备
 
-环境：由 `tools/setup_env.sh` 一键装好（playwright+chromium 等），见 SKILL.md 顶部「环境」节；本技能工具一律用 `conda run --no-capture-output -n patent-drafting python ...` 调用。
+从材料技术图谱生成 3—8 个检索方向，每个方向组合：
 
-使用铁律（与 prior_art_search.md 一致）：
-- **先归纳 2–8 个相关度高的语义词块**，再生成命令；
-- **分多次调用、每次只传一个词块**，不要一次 argv 堆多个；
-- 自行按 `pub_number` 合并多轮 `EPUB_HITS_JSON`；
-- `abstract` 规定必用——拿到摘要充分理解后再概括，不仅凭标题判断；
-- **每个技术方向命中 ≥5 篇**。
+- 核心对象、结构、步骤、功能和技术效果；
+- 同义词、旧称、上位概念、缩写及中英文表达；
+- 关键部件/数据类型/场景的两两或三元组合；
+- IPC/CPC 分类号候选、申请人/发明人线索；
+- 对算法/AI 方案，同时检索输入技术数据、输出用途、模型调整和设备/过程关系。
 
-调用示例：
-```bash
-conda run --no-capture-output -n patent-drafting python "$SKILL_DIR/tools/cnipa_epub_search.py" "语义词块"
+检索式和命中结果必须保存，避免只保留结论。
+
+每个已声明方向都必须形成至少 5 件最终推荐的中文 CN 公开专利候选。计数前须在该方向内按专利族去重，并排除非 CN 文献和 `LOW` 相关文献；原始命中、已完成元数据筛选和最终推荐必须分列统计。该数量是候选交接的最低门槛，不是检索覆盖充分或停止检索的证据。
+
+### A.2 数据源顺序
+
+1. CNIPA 官方专利检索、公布公告及专利公开文本；
+2. WIPO Patentscope、Espacenet 等官方/国际组织数据库；
+3. Google Patents 等便于交叉定位的聚合入口；
+4. 非专利文献用于理解技术背景和申请日前公开，但不得冒充专利文献。
+
+本地工具：
+
+```powershell
+$SkillDir = "C:\path\to\patent-drafting"
+conda run --no-capture-output -n patent-drafting python `
+  "$SkillDir\tools\cnipa_epub_search.py" "单个语义词块"
 ```
 
-### 兜底：WebSearch / WebFetch
+分多轮调用，每次一个词块，再按 `pub_number` 和同族关系去重。现有 `cnipa_epub_search.py`、`cnipa_epub_crawler.py` 和 `cnipa_epub_parse.py` 只处理结果页及其中可见摘要，是候选定位工具，不下载也不核验公开文本全文。工具失效时记录命令、时间、错误与替代来源，改用网页检索；不得写成“CNIPA 已核验”。
 
-cnipa 环境缺失或异常无果时，用 WebSearch/WebFetch 检索 CNIPA 公布公告、Google Patents、Espacenet 等，抓取后转写；**在结果中标注"兜底来源、可靠性较 cnipa 工具低"**。
+法律全文证据和说明书写法学习必须分流执行 [fulltext-and-writing-learning.md](fulltext-and-writing-learning.md)。默认由技能给出中文 CN 专利候选及逐篇交接单，用户从其有权访问的页面合法下载并提供说明书正文和说明书附图；材料完成逐页审阅和学习账本校验后，只可按 `USER_SUPPLIED_LEARNING_ONLY` 用于说明书写法研究。只有用户明确要求尝试网页辅助获取时，才采用下列国知局监督式单篇流程：
 
-### token 控制
-
-主线只保留紧凑命中表：`pub_number / 标题 / 申请人 / 摘要要点`；原文/长 HTML 不落主线。需要深读时交给 §3 的 subagent。
-
-## §B 客体适格性自审（保适格性 / 创造性论证）
-
-并入自 patent-review-skill。**只取起草相关的自审核心**，不跑其四阶段审查员人工节点编排、不动其自我进化引擎/版本管理。
-
-### 第一性原理
-
-专利法第二条第二款：技术方案 = 对要解决的**技术问题**所采取的**技术手段**（利用自然规律、与技术特征功能互撑）构成技术特征，并产生符合自然规律的**技术效果**。三要素缺一则有客体风险。
-
-### 自审项
-
-1. **三要素核验**：逐条确认技术问题、技术手段、技术效果，且手段利用自然规律、与特征功能互撑。
-2. **删除测试**：逐个假设删除核心步骤/公式/约束/模块——删后效果仍无差别获得 → 该特征可能装饰性；删后数据流/约束/效果断裂 → 记其协同作用。（与 `references/spec-writing.md` §13.2 同源，统一执行。）
-3. **闭环断层检测**：技术问题 → 技术手段 → 技术效果链不得断裂。
-4. **数据含义 L1–L5 + 领域关联度 G0–G4 锚定**：AI/算法/数据处理类据此判断是否落入「抽象算法 / 智力活动规则 / 商业方法」等不授权客体，并把数据、特征、指标锚定到真实技术含义与具体技术领域。**层级的具体判定标准读知识库，勿臆造**：
-   - `references/knowledge/patent-law-basis.md`
-   - `references/knowledge/node-prompts.md`
-5. **类案对照**：用案例匹配脚本比对授权/不授权案例，定位本案更接近哪类、差异在哪。
-
-### 类案匹配工具（tools/case_matcher.py，纯标准库、自带案例数据）
-
-```bash
-conda run --no-capture-output -n patent-drafting python "$SKILL_DIR/tools/case_matcher.py" --features "特征1,特征2,特征3" --format text
+```powershell
+python tools/cnipa_publication_download.py --dry-run CN123456789A
+python tools/cnipa_publication_download.py `
+  --accept-cnipa-site-terms `
+  --output-dir fulltext `
+  CN123456789A
 ```
-案例库：`references/knowledge/case-database.md`、关键词库 `references/knowledge/keyword-libraries.json`。
-（脚本/环境缺失时，直接 Read `references/knowledge/case-database.md` + `patent-law-basis.md` 人工比对。）
 
-### 产出与边界
+一次运行只处理一个公开号，用户在可见浏览器中自行完成检索、文献选择、登录和验证码。出现明确安全防护文案或加载完成后持续空白的 PSS 结果页时，无刷新、重新查询或自动重试终止；持续空白只能说明成功不可确认，不能直接归因为 WAF。工具生成 `MANUAL_DOWNLOAD_REQUIRED` 单篇交接单。用户从官方页面下载 PDF/ZIP 后，按交接单完全离线导入：
 
-- 产出**内部自审结论**（风险点 + 整改建议），把问题回改进稿；**自审过程不写入说明书/交底书正文**。
-- 自审结论只支持其判定条件下的结论，不替代正式审查意见，也不直接等同授权结论。
+```powershell
+python tools/cnipa_publication_download.py `
+  --local-artifact "C:\Downloads\CN123456789A.pdf" `
+  --output-dir fulltext `
+  CN123456789A
+```
+
+本地导入只复制文件并核对副本大小与 SHA-256，来源固定为 `USER_SUPPLIED_UNVERIFIED_ORIGIN`；不保存原文件绝对路径，也不自动证明官方来源或法律全文。若该材料只进入说明书学习链，仍须完成逐页审阅和 `specification_learning_check.py`，通过后才可标为 `USER_SUPPLIED_LEARNING_ONLY`。完成该篇接收与审计后才开始下一篇；不得批量、并发、复用会话/凭据、探测隐藏接口、绕过验证码或对拒绝/限流自动重试。对已经人工确认合法、无需绕过认证的官方直接 PDF URL，也可运行：
+
+```powershell
+python tools/patent_fulltext_fetch.py `
+  "https://official.example/document.pdf" "fulltext\document.pdf"
+python tools/prior_art_evidence_check.py prior_art_evidence_ledger.json
+```
+
+直接 URL 获取成功只表示 `ARTIFACT_ACQUIRED_NOT_FULLTEXT_VERIFIED`；监督式国知局流程最多产生 `CNIPA_PACKAGE_*_PENDING_*`、缺失状态或 `MANUAL_DOWNLOAD_REQUIRED`，均不能写成“已获取并读完全文”。搜索命中先记为 `METADATA_ONLY`；只读到摘要、部分权利要求或机器转写时记为 `PARTIAL_TEXT`；遇到登录、验证码、限流或授权障碍时记为 `ACCESS_BLOCKED`。只有原始公布材料的身份、页数、**说明书正文和说明书附图**、逐页视觉记录、文件哈希和最终引用位置均通过账本校验，才可记为 `FULLTEXT_VERIFIED`。权利要求书、摘要、摘要附图、著录页和更正文应尽量取得并逐项记录，缺失须写明原因。该两项硬门槛是本技能的质量标准，不是“每件发明法律上均必须有附图”的断言。
+
+### A.3 阅读深度与停止条件
+
+- 先按发明概念、必要特征、同义词和 IPC/CPC 分类组合检索，再依据命中结果迭代增加或排除词、追踪引证和同族；
+- 初筛必须读摘要，不按标题定结论；候选最接近文献必须读独立权利要求；
+- 拟作为最接近文献或最终专利性依据的文献，必须取得并核验原始公布材料；摘要页、聚合站文本、OCR 文本和搜索片段只能导航，不足以通过法律证据门禁。只承担写法学习的用户提供件不因此升级为法律证据，但可独立进入说明书学习门禁；
+- 对每篇材料逐页查看。法律证据链须核对公开号/文献种类代码、著录项目、总页数、组成部分和最终引用位置；说明书学习链须核对材料 SHA-256、说明书正文和说明书附图的全部学习页、正文—附图关系以及页码/段落/图号。后二者任一缺失即不得宣称完成默认的完整说明书学习；权利要求书、摘要等其他部分只有在用户明确要求学习并实际提供后才进入学习范围；
+- 将同一优先权链或实质相同文本合并为一个专利族，保留本案分析实际读取的公开文本；
+- 候选交接层对每个检索方向至少保留 5 个方向内同族去重且相关度为 `HIGH/MEDIUM` 的中文 CN 专利；组合领域、各单领域路线和相邻写法样本只要被声明为独立检索方向，就分别适用该下限；
+- 候选门槛与深读数量分开：通常从全部候选中选择 3—5 个最接近且彼此有独立信息价值的专利族作为全文决策材料，但这不是固定停止数量；覆盖不足时继续检索，重复命中且新检索式不再产生新的必要特征或更近文献时才可说明趋于饱和；
+- 达到每方向 5 件不能单独作为停止理由。某方向不足 5 件时，至少扩展同义词/上位概念、IPC/CPC、引证/申请人/相邻技术路线并保留查询证据；仍不足则标记 `INSUFFICIENT_CANDIDATES` 并保持候选门禁失败，不得用同族、非 CN 或低相关文献凑数；
+- 记录每轮检索式、数据库、筛选理由、命中/保留数、后续调整和停止理由，避免只保留结论；
+- 记录公开号、标题、申请人、最早优先权日、申请日、公开日、数据库、稳定链接、相关位置和检索日；
+- 区分申请日前现有技术、申请日后范例和仅用于写法学习的材料；法律状态不是公开日判断的替代项。
+
+### A.4 三类用途不得混淆
+
+相关专利可服务三项工作：
+
+1. **专利性分析**：最接近现有技术、区别特征、技术问题、技术效果、组合启示；
+2. **范例/完整性基线**：本领域通常公开哪些结构、参数、流程、图和实施例。
+3. **领域写作策略学习**：从与本案 IPC/技术问题/处理链可解释对齐的中文 CN 专利说明书正文和说明书附图中，抽象问题建模、技术链展开顺序、公开粒度和图文配合，而不是记忆句式或复制事实。用户提供件可进入该链，但不得据此推定官方来源、公开日或法律状态；权利要求层级只有在用户明确要求并提供权利要求书后才研究。
+
+后两类用途不证明用户方案本身存在这些事实，也不允许复制他人实施细节。单篇文献只能产生 `SINGLE_EXEMPLAR_OBSERVATION`；只有至少两个独立专利族在可定位全文位置上共同支持，才可形成 `FIELD_PATTERN`。每个拟采用策略都须形成策略卡，写明来源位置、跨族共性、适用边界、不适用情形和本案迁移动作；迁移后的每个实质句必须回绑用户材料或发明人确认。
+
+“学习到写法”的验收对象不是风格描述，而是可审计迁移：
+
+- 先独立重建每篇文献的技术问题展开、输入—处理—输出、必要特征层级和实施例落地方式，再比较共性与差异；
+- 只迁移组织动作，例如“先定义技术对象和状态，再展开更新关系”，不得迁移他案部件、参数、效果或句子；
+- 拒绝固定句首、固定段落长度、“首先/其次/最后”流水线、同义反复和无证据的“显著提高”；
+- 检查本案文字是否与任一来源形成长片段重合，并记录 `copy_check_passed`、`template_check_passed` 和 `no_imported_fact_check_passed`；
+- 不以 AI 检测分数证明自然或专业；以证据密度、技术关系清晰度、案件特异性和逐句可追溯性验收。
+
+### A.5 输出矩阵
+
+```markdown
+| 候选特征 | 用户材料证据 | 最接近专利及位置 | 区别 | 技术效果证据 | 风险/未知 |
+```
+
+另附紧凑命中表：`方向 / 公开号 / 专利族 / 日期 / 标题 / 申请人 / 相关权利要求或段落 / 相关度 / 推荐理由 / 用途`。同时保存 `work/prior_art_candidates.json`，并运行：
+
+```powershell
+python tools/prior_art_candidate_check.py work/prior_art_candidates.json
+```
+
+只有输出 `PASS` 才能声明候选交接清单达到最低完整度；这不等于全文证据、检索饱和或专利性结论通过。
+
+## B. 新颖性与创造性分析
+
+### B.1 新颖性
+
+逐件文献对照同一项权利要求的全部技术特征。不得把多件文献拼接后称为“单篇已公开”。对每个特征记录明确公开、隐含必然公开、未公开或不确定。
+
+### B.2 创造性
+
+以最接近现有技术或其他现实可行起点为起点分别分析，避免只选一个对结论有利的起点：
+
+1. 确认区别技术特征；
+2. 根据区别特征实际达到的效果，客观确定技术问题；
+3. 检查现有技术是否给出将区别特征用于该问题的技术启示；
+4. 检查组合是否有动机、是否相容、效果是否可预期；
+5. 把协同效果、反直觉结果、参数临界性或克服技术偏见与材料证据对应。
+
+“换了应用场景”“指标更高”“模块更多”本身不构成创造性。结论必须受材料证据约束。
+
+## C. 客体适格性和 AI/算法当前基线
+
+### C.1 技术方案三要素
+
+技术方案应整体体现：针对技术问题，采用利用自然规律的技术手段，获得符合自然规律的技术效果。技术问题、技术手段、技术效果任一缺失，都有客体风险。
+
+### C.2 整体分析
+
+对包含算法、商业规则或智力活动规则特征的权利要求，应把这些特征与技术特征作为整体分析，不能机械拆开；但仅写“由计算机执行”不能自动成为技术方案。
+
+### C.3 AI 说明书充分公开
+
+按 CNIPA 2025 修改解读：
+
+- 模型构建/训练类发明，一般需要公开必要模块、层级或连接关系，以及训练步骤、参数等；
+- AI 在具体领域/场景应用时，需要公开模型与场景如何结合，输入/输出如何设置并体现内在关联；
+- 如果实现依赖关键数据特征、标签、参数或处理关系，而说明书未披露，可能构成公开不充分；
+- 算法/模型发生实质调整、解决不同技术问题并产生不同技术效果时，不能只因应用场景相同而否定创造性；仍须判断现有技术是否给出技术启示；
+- 数据采集、标签管理、规则设置和推荐决定等不得违反法律、社会公德或损害公共利益。
+
+### C.4 自审方法
+
+- **删除测试**：删除某特征后效果是否仍无差别获得；若是，该特征可能只是装饰性限定；
+- **闭环测试**：问题—手段—效果及输入—处理—输出是否中断；
+- **技术数据锚定**：数据、特征和指标是否对应具体技术对象或技术过程；
+- **权利要求支持测试**：独立项每个必要特征是否能在说明书中直接找到支持和实施细节；
+- **规避测试**：竞争者替换非必要模块后能否轻易绕开，是否应抽象为更稳定的技术关系。
+
+类案辅助（从技能根目录运行）：
+
+```powershell
+conda run --no-capture-output -n patent-drafting python `
+  tools/case_matcher.py --features "特征1,特征2,特征3" --format text
+```
+
+案例库和判定说明位于 `references/knowledge/`。工具匹配只作论证辅助，不替代当前指南和本案事实。
+
+## D. 官方来源
+
+- [CNIPA《专利审查指南》修改决定（局令第84号）](https://www.cnipa.gov.cn/art/2025/11/13/art_526_202559.html)
+- [CNIPA《专利审查指南》修改解读（2025）](https://www.cnipa.gov.cn/art/2025/12/4/art_66_202935.html)
+- [CNIPA《人工智能相关发明专利申请指引（试行）》](https://www.cnipa.gov.cn/art/2024/12/31/art_66_196988.html)
+- [WIPO PATENTSCOPE](https://www.wipo.int/en/web/patentscope/)
+- [WIPO PATENTSCOPE 数据格式与原始 PDF 说明](https://www.wipo.int/en/web/patentscope/db/data_formats)
+- [WIPO Patent Drafting Manual, 2nd edition](https://www.wipo.int/publications/en/details.jsp?id=4706)
+- [EPO European Publication Server](https://www.epo.org/en/searching-for-patents/technical/publication-server)
+- [EPO Espacenet release notes（OCR 与原始 PDF 可靠性边界）](https://www.epo.org/en/searching-for-patents/technical/espacenet/release-notes)
+- [EPO Guidelines for Examination, current edition](https://www.epo.org/en/legal/guidelines-epc)
+
+报告中不得写“保证授权”。应输出证据范围内的风险判断、未知项和降低风险的动作。

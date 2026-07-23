@@ -8,7 +8,8 @@
 **Mermaid 渲染后端（``mmdc``）**检测顺序见 ``_find_mmdc_invocation``：
 1. ``tools/node_modules``（``npm install`` 官方 ``@mermaid-js/mermaid-cli``）；
 2. **PATH 上的 ``mmdc``**（通常为 ``npm install -g @mermaid-js/mermaid-cli``）；
-3. **Node.js + npx** 临时拉取 ``@mermaid-js/mermaid-cli``（无本地安装时）。
+3. 仅在显式传入 ``--allow-npx-download`` 时，才允许 **Node.js + npx** 临时拉取
+   ``@mermaid-js/mermaid-cli``。
 
 交底书 **3.2 系统框图**与 **3.4 流程图**均使用 fenced mermaid；**不要** ASCII「文字箭头」流程图或框图。
 
@@ -22,7 +23,7 @@
   python tools/mermaid_render.py -i draft.md -o out/disclosure.md --docx out/custom.docx
   python tools/mermaid_render.py -i draft.md -o disclosure.md --no-docx   # 仅 Markdown
 
-写出 .md 后**默认**调用 ``md_to_docx.py``；Word 失败不导致进程失败（退出码 0），并提示手动转换。
+写出 .md 后**默认**调用 ``md_to_docx.py``；请求 Word 而导出失败时返回非零，并提示手动转换。
 """
 from __future__ import annotations
 
@@ -81,7 +82,7 @@ def _local_mmdc() -> tuple[list[str], bool] | None:
     return None
 
 
-def _find_mmdc_invocation() -> tuple[list[str], bool]:
+def _find_mmdc_invocation(*, allow_npx_download: bool = False) -> tuple[list[str], bool]:
     """
     返回 (argv 前缀, use_shell)。
     Windows 上 npx 常为 .ps1，无独立 .exe，需 shell=True 调用 ``npx ...``。
@@ -93,6 +94,13 @@ def _find_mmdc_invocation() -> tuple[list[str], bool]:
     mmdc = shutil.which("mmdc")
     if mmdc and Path(mmdc).suffix.lower() not in (".ps1",):
         return [mmdc], False
+    if not allow_npx_download:
+        raise RuntimeError(
+            "未找到本地 mmdc；请先在 tools 目录执行 npm install，或显式传入 "
+            "--allow-npx-download 允许 npx 联网下载"
+        )
+    if shutil.which("npx") is None:
+        raise RuntimeError("未找到 npx，无法按 --allow-npx-download 拉取 mermaid-cli")
     if sys.platform == "win32":
         return ["npx", "-y", "@mermaid-js/mermaid-cli", "mmdc"], True
     return ["npx", "-y", "@mermaid-js/mermaid-cli", "mmdc"], False
@@ -213,6 +221,7 @@ def render_markdown_mermaid(
     mmdc_scale: float = 2.0,
     mmdc_width: int = 1400,
     mmdc_height: int = 1050,
+    allow_npx_download: bool = False,
 ) -> tuple[str, int, int]:
     """
     返回 (新 markdown 全文, 成功转为 PNG 的块数, 生图失败而保留围栏的块数)。
@@ -228,7 +237,14 @@ def render_markdown_mermaid(
     failed = 0
     block_idx = 0
     assets_dir = out_md_path.parent / assets_rel
-    mmdc_base, use_shell = _find_mmdc_invocation()
+    try:
+        mmdc_base, use_shell = _find_mmdc_invocation(
+            allow_npx_download=allow_npx_download
+        )
+    except RuntimeError as exc:
+        if any(_MMD_START.match(line) for line in lines):
+            print(f"[mermaid_render] {exc}", file=sys.stderr)
+        mmdc_base, use_shell = [], False
 
     while i < len(lines):
         line = lines[i]
@@ -267,6 +283,8 @@ def render_markdown_mermaid(
             fname = f"fig_{ok + 1:03d}.png"
             png_path = assets_dir / fname
             try:
+                if not mmdc_base:
+                    raise RuntimeError("无可用的本地 Mermaid 渲染后端")
                 _render_one_mermaid(
                     "".join(body),
                     png_path,
@@ -305,7 +323,7 @@ def render_markdown_mermaid(
 
 def _print_manual_docx_hint(out_md: Path, docx_out: Path, base_dir: Path, md_script: Path) -> None:
     print(
-        "提示：可手动将上述 Markdown 转为 Word（需已 pip install -r requirements.txt）：",
+        "提示：可手动将上述 Markdown 转为 Word（需已 pip install -r tools/requirements.txt）：",
         file=sys.stderr,
     )
     if md_script.is_file():
@@ -403,6 +421,11 @@ def main(argv: list[str] | None = None) -> int:
         help="不生成 Word，仅输出替换图片后的 Markdown",
     )
     p.add_argument(
+        "--allow-npx-download",
+        action="store_true",
+        help="本地无 mmdc 时，显式允许 npx 联网下载 @mermaid-js/mermaid-cli",
+    )
+    p.add_argument(
         "--patent",
         action="store_true",
         help="专利附图模式：强制白底黑线/无阴影/中文/禁透明；隐含 --no-docx；任一围栏渲染失败即返回非零（不降级）",
@@ -492,6 +515,7 @@ def main(argv: list[str] | None = None) -> int:
         mmdc_scale=args.mmdc_scale,
         mmdc_width=args.mmdc_width,
         mmdc_height=args.mmdc_height,
+        allow_npx_download=args.allow_npx_download,
     )
 
     out_path.write_text(new_md, encoding="utf-8")
@@ -526,7 +550,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.docx is not None
         else out_path.with_suffix(".docx")
     )
-    try_write_docx(out_path, docx_path)
+    if not try_write_docx(out_path, docx_path):
+        return 4
 
     return 0
 
