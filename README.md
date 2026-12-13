@@ -330,12 +330,16 @@ patent-drafting/
 
 `legal/cn-invention-legal-baseline.json` 是可机读的来源清单，不是永久正确的法律结论。提交前仍应生成新快照、由人员确认 CNIPA 当日规则、客户端和官方表格要求，并保留确认者与时间。本项目不是法律意见，关键案件建议由中国专利代理师复核。
 
-## 安装为 Claude Code / Codex 技能
+## 安装
 
-将整个目录复制到对应技能目录：
+把整个目录复制到所用工具的技能目录：
 
-- Claude Code：`~/.claude/skills/patent-drafting/`
-- Codex：`~/.codex/skills/patent-drafting/`
+| 工具 | 技能目录 |
+|---|---|
+| Claude Code | `~/.claude/skills/patent-drafting` |
+| Codex | `~/.agents/skills/patent-drafting`（已装在 `~/.codex/skills/` 的可以不动） |
+| Antigravity | `~/.gemini/config/skills/patent-drafting` |
+| 只给单个项目用（Codex、Antigravity） | `<项目根>/.agents/skills/patent-drafting` |
 
 不要把 `tools/puppeteer-config.json` 跨机器复制；它包含机器本地浏览器路径，应由 `tools/setup_env.ps1`（或 `setup_env.sh`）重建。
 
