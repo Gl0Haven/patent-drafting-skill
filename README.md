@@ -345,4 +345,4 @@ patent-drafting/
 
 ## License
 
-MIT。详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+本项目原创部分采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）。第三方材料保留各自的许可与署名。 详见 [NOTICE](NOTICE)。
