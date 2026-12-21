@@ -87,7 +87,7 @@ patent-drafting/
 | 附图能力 | Mermaid 图及交底书 DOCX 转换 | 以审查工作流可视化为主 | 生成权利要求步骤对齐的主流程图、方法论附图和摘要附图，输出 SVG/PNG/DOCX | 增加图集选型、训练/推理线型、A4 附图 DOCX、缩小可读性和图文双向引用验收 |
 | 运行与组织 | 按工具分别安装 Python / Node.js 依赖 | Python 工作流、测试和自我进化目录 | 通过 manifest 三轴路由、按需片段、结构化草稿、脚本和单元测试组织 | 通过意图路由和分阶段 references 组织，统一使用隔离 conda 环境并提供失败降级和静态验收 |
 
-本项目整体采用 Apache License 2.0；整合自前两个 MIT 项目的相应内容仍保留其原有许可和版权归属（完整第三方许可文本见 [NOTICE](NOTICE)）。`Paper-to-patent-Skill` 当前仓库未声明许可证，本致谢仅说明结构与方法参考关系，不据此推定其代码或文本可以按 Apache License 2.0 再许可；如存在直接复制内容，应另行取得许可或替换为独立实现。
+本项目原创部分采用 MITNC-1.0；整合自前两个 MIT 项目的相应内容仍保留其原有许可和版权归属（完整第三方许可文本见 [NOTICE](NOTICE)）。`Paper-to-patent-Skill` 当前仓库未声明许可证，本致谢仅说明结构与方法参考关系，不据此推定其代码或文本可以按本项目协议再许可；如存在直接复制内容，应另行取得许可或替换为独立实现。
 
 ## 开源卫生
 
@@ -97,4 +97,4 @@ patent-drafting/
 
 ## License
 
-[Apache License 2.0](LICENSE)。
+[MITNC-1.0](LICENSE)（MIT + NO CLAUDE）。
